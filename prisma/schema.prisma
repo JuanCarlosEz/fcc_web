@@ -1,0 +1,345 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  ADMINISTRADOR
+  VENDEDOR
+}
+
+enum TipoDocumentoCliente {
+  DNI
+  RUC
+}
+
+enum TipoComprobante {
+  NOTA_VENTA
+  BOLETA
+  FACTURA
+}
+
+enum EstadoPedido {
+  PENDIENTE
+  EN_ELABORACION
+  LISTO_PARA_ENTREGA
+  ENTREGADO
+}
+
+enum TipoMovimientoInventario {
+  VENTA
+  REPOSICION
+  AJUSTE
+}
+
+enum TipoCotizacion {
+  TIENDA
+  PEDIDO
+}
+
+enum EstadoCotizacion {
+  ELABORADA
+  ACEPTADA
+  CONVERTIDA
+  RECHAZADA
+}
+
+model Usuario {
+  id                    String                 @id @default(cuid())
+  nombre                String
+  apellidos             String                 @default("")
+  correo                String                 @unique
+  passwordHash          String
+  rol                   Rol                    @default(VENDEDOR)
+  activo                Boolean                @default(true)
+  creadoEn              DateTime               @default(now())
+  actualizadoEn         DateTime               @updatedAt
+  ventas                Venta[]
+  pedidos               Pedido[]
+  egresosCaja           EgresoCaja[]
+  movimientosInventario MovimientoInventario[]
+  cotizaciones          Cotizacion[]
+
+  @@map("usuarios")
+}
+
+model Cliente {
+  id                String               @id @default(cuid())
+  nombreRazonSocial String               @db.VarChar(150)
+  tipoDocumento     TipoDocumentoCliente
+  numeroDocumento   String               @unique @db.VarChar(11)
+  telefono          String               @db.VarChar(20)
+  creadoEn          DateTime             @default(now())
+  actualizadoEn     DateTime             @updatedAt
+  ventas            Venta[]
+  pedidos           Pedido[]
+  cotizaciones      Cotizacion[]
+
+  @@map("clientes")
+}
+
+model Producto {
+  id                 String                 @id @default(cuid())
+  codigo             String                 @unique @db.VarChar(40)
+  nombre             String                 @db.VarChar(120)
+  descripcion        String?                @db.Text
+  caracteristicas    String?                @db.Text
+  categoriaId        String
+  categoria          CategoriaProducto      @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  alto               Decimal?               @db.Decimal(8, 2)
+  ancho              Decimal?               @db.Decimal(8, 2)
+  profundidad        Decimal?               @db.Decimal(8, 2)
+  precio             Decimal                @db.Decimal(12, 2)
+  imagenUrl          String?                @db.Text
+  imagenPublicId     String?                @db.VarChar(255)
+  stock              Int                    @default(0)
+  stockMinimo        Int                    @default(0)
+  colores            ProductoColor[]
+  detallesVenta      DetalleVenta[]
+  proveedores        ProveedorProducto[]
+  movimientos        MovimientoInventario[]
+  detallesCotizacion CotizacionDetalle[]
+  creadoEn           DateTime               @default(now())
+  actualizadoEn      DateTime               @updatedAt
+
+  @@index([nombre])
+  @@index([categoriaId])
+  @@map("productos")
+}
+
+model CategoriaProducto {
+  id            String     @id @default(cuid())
+  nombre        String     @unique @db.VarChar(80)
+  productos     Producto[]
+  creadoEn      DateTime   @default(now())
+  actualizadoEn DateTime   @updatedAt
+
+  @@map("categorias_productos")
+}
+
+model ProductoColor {
+  id                 String                 @id @default(cuid())
+  productoId         String
+  nombre             String                 @db.VarChar(40)
+  stock              Int                    @default(0)
+  producto           Producto               @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  detallesVenta      DetalleVenta[]
+  movimientos        MovimientoInventario[]
+  detallesCotizacion CotizacionDetalle[]
+
+  @@unique([productoId, nombre])
+  @@index([productoId])
+  @@map("producto_colores")
+}
+
+model Venta {
+  id                    String                 @id @default(cuid())
+  codigo                String                 @unique @db.VarChar(40)
+  clienteId             String
+  vendedorId            String
+  tipoComprobante       TipoComprobante
+  subtotal              Decimal                @db.Decimal(12, 2)
+  descuentoPorcentaje   Decimal                @db.Decimal(5, 2)
+  descuento             Decimal                @db.Decimal(12, 2)
+  tasaImpuesto          Decimal                @db.Decimal(5, 2)
+  impuesto              Decimal                @db.Decimal(12, 2)
+  total                 Decimal                @db.Decimal(12, 2)
+  anticipoAplicado      Decimal                @default(0) @db.Decimal(12, 2)
+  saldoCobrado          Decimal                @default(0) @db.Decimal(12, 2)
+  pedidoId              String?                @unique
+  cotizacionId          String?                @unique
+  creadoEn              DateTime               @default(now())
+  cliente               Cliente                @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  vendedor              Usuario                @relation(fields: [vendedorId], references: [id], onDelete: Restrict)
+  detalles              DetalleVenta[]
+  pedido                Pedido?                @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  movimientosInventario MovimientoInventario[]
+  cotizacion            Cotizacion?            @relation(fields: [cotizacionId], references: [id], onDelete: Restrict)
+
+  @@index([clienteId])
+  @@index([vendedorId])
+  @@index([creadoEn])
+  @@map("ventas")
+}
+
+model DetalleVenta {
+  id              String         @id @default(cuid())
+  ventaId         String
+  productoId      String?
+  productoColorId String?
+  colorNombre     String?        @db.VarChar(40)
+  codigoProducto  String         @db.VarChar(40)
+  nombreProducto  String         @db.VarChar(120)
+  cantidad        Int
+  precioUnitario  Decimal        @db.Decimal(12, 2)
+  subtotal        Decimal        @db.Decimal(12, 2)
+  descuento       Decimal        @db.Decimal(12, 2)
+  impuesto        Decimal        @db.Decimal(12, 2)
+  total           Decimal        @db.Decimal(12, 2)
+  venta           Venta          @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  producto        Producto?      @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  productoColor   ProductoColor? @relation(fields: [productoColorId], references: [id], onDelete: Restrict)
+
+  @@index([ventaId])
+  @@index([productoId])
+  @@index([productoColorId])
+  @@map("detalle_ventas")
+}
+
+model Pedido {
+  id                  String       @id @default(cuid())
+  codigo              String       @unique @db.VarChar(40)
+  clienteId           String
+  vendedorId          String
+  tipoMueble          String       @db.VarChar(120)
+  especificaciones    String       @db.Text
+  imagenReferenciaUrl String?      @db.Text
+  imagenReferenciaId  String?      @db.VarChar(255)
+  precioAcordado      Decimal      @db.Decimal(12, 2)
+  anticipo            Decimal      @db.Decimal(12, 2)
+  saldoPendiente      Decimal      @db.Decimal(12, 2)
+  fechaEntrega        DateTime     @db.Date
+  fechaEntregaReal    DateTime?
+  estado              EstadoPedido @default(PENDIENTE)
+  creadoEn            DateTime     @default(now())
+  actualizadoEn       DateTime     @updatedAt
+  cliente             Cliente      @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  vendedor            Usuario      @relation(fields: [vendedorId], references: [id], onDelete: Restrict)
+  venta               Venta?
+  cotizacion          Cotizacion?  @relation(fields: [cotizacionId], references: [id], onDelete: Restrict)
+  cotizacionId        String?      @unique
+  proveedorId         String?
+  proveedor           Proveedor?   @relation(fields: [proveedorId], references: [id], onDelete: Restrict)
+
+  @@index([clienteId])
+  @@index([vendedorId])
+  @@index([estado])
+  @@index([fechaEntrega])
+  @@index([proveedorId])
+  @@map("pedidos")
+}
+
+model EgresoCaja {
+  id        String   @id @default(cuid())
+  proveedor String   @db.VarChar(150)
+  concepto  String   @db.VarChar(300)
+  importe   Decimal  @db.Decimal(12, 2)
+  fecha     DateTime @db.Date
+  usuarioId String
+  creadoEn  DateTime @default(now())
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([fecha])
+  @@index([usuarioId])
+  @@map("egresos_caja")
+}
+
+model Proveedor {
+  id                String                 @id @default(cuid())
+  nombreRazonSocial String                 @db.VarChar(150)
+  personaContacto   String?                @db.VarChar(120)
+  telefono          String                 @db.VarChar(20)
+  correo            String?                @db.VarChar(150)
+  direccion         String?                @db.VarChar(250)
+  activo            Boolean                @default(true)
+  creadoEn          DateTime               @default(now())
+  actualizadoEn     DateTime               @updatedAt
+  productos         ProveedorProducto[]
+  movimientos       MovimientoInventario[]
+  pedidos           Pedido[]
+
+  @@index([nombreRazonSocial])
+  @@map("proveedores")
+}
+
+model ProveedorProducto {
+  proveedorId String
+  productoId  String
+  proveedor   Proveedor @relation(fields: [proveedorId], references: [id], onDelete: Cascade)
+  producto    Producto  @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@id([proveedorId, productoId])
+  @@index([productoId])
+  @@map("proveedores_productos")
+}
+
+model MovimientoInventario {
+  id              String                   @id @default(cuid())
+  tipo            TipoMovimientoInventario
+  cantidad        Int
+  notas           String?                  @db.VarChar(300)
+  productoId      String
+  productoColorId String?
+  proveedorId     String?
+  ventaId         String?
+  usuarioId       String
+  fecha           DateTime                 @default(now()) @db.Date
+  creadoEn        DateTime                 @default(now())
+  producto        Producto                 @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  productoColor   ProductoColor?           @relation(fields: [productoColorId], references: [id], onDelete: Restrict)
+  proveedor       Proveedor?               @relation(fields: [proveedorId], references: [id], onDelete: Restrict)
+  venta           Venta?                   @relation(fields: [ventaId], references: [id], onDelete: Restrict)
+  usuario         Usuario                  @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([productoId, creadoEn])
+  @@index([productoColorId])
+  @@index([proveedorId])
+  @@index([ventaId])
+  @@index([usuarioId])
+  @@map("movimientos_inventario")
+}
+
+model Cotizacion {
+  id               String              @id @default(cuid())
+  codigo           String              @unique @db.VarChar(40)
+  clienteId        String
+  vendedorId       String
+  tipo             TipoCotizacion
+  estado           EstadoCotizacion    @default(ELABORADA)
+  especificaciones String?             @db.Text
+  fechaEntrega     DateTime?           @db.Date
+  subtotal         Decimal             @db.Decimal(12, 2)
+  tasaImpuesto     Decimal             @db.Decimal(5, 2)
+  impuesto         Decimal             @db.Decimal(12, 2)
+  total            Decimal             @db.Decimal(12, 2)
+  creadoEn         DateTime            @default(now())
+  actualizadoEn    DateTime            @updatedAt
+  cliente          Cliente             @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  vendedor         Usuario             @relation(fields: [vendedorId], references: [id], onDelete: Restrict)
+  detalles         CotizacionDetalle[]
+  venta            Venta?
+  pedido           Pedido?
+
+  @@index([clienteId])
+  @@index([vendedorId])
+  @@index([creadoEn])
+  @@index([estado])
+  @@map("cotizaciones")
+}
+
+model CotizacionDetalle {
+  id              String         @id @default(cuid())
+  cotizacionId    String
+  productoId      String?
+  productoColorId String?
+  colorNombre     String?        @db.VarChar(40)
+  codigoProducto  String         @db.VarChar(40)
+  nombreProducto  String         @db.VarChar(120)
+  cantidad        Int
+  precioUnitario  Decimal        @db.Decimal(12, 2)
+  subtotal        Decimal        @db.Decimal(12, 2)
+  impuesto        Decimal        @db.Decimal(12, 2)
+  total           Decimal        @db.Decimal(12, 2)
+  cotizacion      Cotizacion     @relation(fields: [cotizacionId], references: [id], onDelete: Cascade)
+  producto        Producto?      @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  productoColor   ProductoColor? @relation(fields: [productoColorId], references: [id], onDelete: Restrict)
+
+  @@index([cotizacionId])
+  @@index([productoId])
+  @@index([productoColorId])
+  @@map("cotizaciones_detalles")
+}
