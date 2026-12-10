@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ActionDialog } from "@/components/action-dialog";
 import { PedidoDetailActions } from "@/components/pedido-detail-actions";
+import { clientDocumentLabel } from "@/lib/client-document";
 
 type PedidoSupplier = { id: string; nombreRazonSocial: string };
 type PedidoViewData = {
@@ -44,7 +45,7 @@ function PedidoDetails({ order, proveedores }: { order: PedidoViewData; proveedo
           <strong className="text-xl font-semibold text-sage">S/ {order.precioAcordado}</strong>
         </header>
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
-          <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Cliente</h3><p className="mb-1 text-sm"><strong>{order.cliente.nombreRazonSocial}</strong></p><p className="mb-1 text-sm">{order.cliente.tipoDocumento}: {order.cliente.numeroDocumento}</p><p className="m-0 text-sm">Teléfono: {order.cliente.telefono}</p></section>
+          <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Cliente</h3><p className="mb-1 text-sm"><strong>{order.cliente.nombreRazonSocial}</strong></p><p className="mb-1 text-sm">{clientDocumentLabel(order.cliente.tipoDocumento)}: {order.cliente.numeroDocumento}</p><p className="m-0 text-sm">Teléfono: {order.cliente.telefono}</p></section>
           <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Especificaciones</h3><p className="m-0 whitespace-pre-wrap text-sm text-stone-700">{order.especificaciones}</p></section>
           <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Proveedor de elaboración</h3>{order.proveedor ? <><p className="mb-1 text-sm"><strong>{order.proveedor.nombreRazonSocial}</strong></p><p className="mb-1 text-sm">Teléfono: {order.proveedor.telefono}</p>{order.proveedor.personaContacto && <p className="m-0 text-sm">Contacto: {order.proveedor.personaContacto}</p>}</> : <p className="m-0 text-sm text-muted">Aún no se ha designado un proveedor.</p>}</section>
           <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted">Pagos</h3><div className="grid gap-2 text-sm"><div className="flex justify-between gap-2"><span>Precio total acordado</span><strong>S/ {order.precioAcordado}</strong></div><div className="flex justify-between gap-2"><span>Adelanto registrado (50 %)</span><strong>S/ {order.anticipo}</strong></div><div className="flex justify-between gap-2 border-t border-stone-200 pt-2"><span>Saldo pendiente</span><strong className="text-sage">S/ {order.saldoPendiente}</strong></div></div></section>

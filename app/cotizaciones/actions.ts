@@ -69,7 +69,7 @@ export async function getCotizacionDetailAction(cotizacionId: string): Promise<{
       impuesto: quote.impuesto.toFixed(2),
       total: quote.total.toFixed(2),
       cliente: quote.cliente,
-      vendedor: `${quote.vendedor.nombre} ${quote.vendedor.apellidos}`.trim(),
+      vendedor: quote.vendedor.nombre.trim().split(/\s+/)[0] || quote.vendedor.nombre,
       detalles: quote.detalles.map((line) => ({
         id: line.id,
         codigoProducto: line.codigoProducto,

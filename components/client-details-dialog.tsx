@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { getClientPurchaseHistoryAction, type ClientPurchaseHistoryItem } from "@/app/clientes/actions";
 import { ClientEditDialog } from "@/components/client-create-dialog";
+import { clientDocumentLabel } from "@/lib/client-document";
 
 export type ClientDetailsValues = {
   id: string;
   nombreRazonSocial: string;
-  tipoDocumento: "DNI" | "RUC";
+  tipoDocumento: "DNI" | "RUC" | "CARNET_EXTRANJERIA";
   numeroDocumento: string;
   telefono: string;
 };
@@ -100,7 +101,7 @@ export function ClientDetailsDialog({ client, onClose, onDelete }: { client: Cli
         </header>
         <div className="action-dialog-body client-details-body grid min-h-0 gap-6 overflow-y-auto p-5 sm:p-7">
           <section className="client-detail-info grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Información del cliente">
-            <div className="grid gap-1 rounded-lg border border-stone-200 bg-white p-4"><span className="text-xs font-medium text-muted">Documento</span><strong className="text-sm text-ink">{client.tipoDocumento}: {client.numeroDocumento}</strong></div>
+            <div className="grid gap-1 rounded-lg border border-stone-200 bg-white p-4"><span className="text-xs font-medium text-muted">Documento</span><strong className="text-sm text-ink">{clientDocumentLabel(client.tipoDocumento)}: {client.numeroDocumento}</strong></div>
             <div className="grid gap-1 rounded-lg border border-stone-200 bg-white p-4"><span className="text-xs font-medium text-muted">Teléfono</span><strong className="text-sm text-ink">{client.telefono}</strong></div>
           </section>
           <section className="client-detail-purchases grid content-start gap-4" aria-labelledby="client-purchases-title">

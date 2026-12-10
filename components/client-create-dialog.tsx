@@ -8,18 +8,19 @@ import { useToast } from "@/components/toast-provider";
 type ClientValues = {
   id: string;
   nombreRazonSocial: string;
-  tipoDocumento: "DNI" | "RUC";
+  tipoDocumento: "DNI" | "RUC" | "CARNET_EXTRANJERIA";
   numeroDocumento: string;
   telefono: string;
 };
 
-function ClientFormDialog({ client, trigger, triggerClass, title, description, eyebrow }: {
+function ClientFormDialog({ client, trigger, triggerClass, title, description, eyebrow, successRedirect }: {
   client?: ClientValues;
   trigger: ReactNode;
   triggerClass: string;
   title: string;
   description: string;
   eyebrow: string;
+  successRedirect?: string;
 }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
@@ -31,8 +32,9 @@ function ClientFormDialog({ client, trigger, triggerClass, title, description, e
   const handleSuccess = useCallback((message: string) => {
     pushToast("success", message);
     setOpen(false);
-    router.refresh();
-  }, [pushToast, router]);
+    if (successRedirect) router.push(successRedirect);
+    else router.refresh();
+  }, [pushToast, router, successRedirect]);
 
   useEffect(() => {
     if (!open) return;
@@ -103,14 +105,15 @@ function ClientFormDialog({ client, trigger, triggerClass, title, description, e
   );
 }
 
-export function ClientCreateDialog() {
+export function ClientCreateDialog({ triggerClass, triggerContent, successRedirect }: { triggerClass?: string; triggerContent?: ReactNode; successRedirect?: string }) {
   return (
     <ClientFormDialog
-      trigger={<><span aria-hidden="true">+</span> Agregar cliente</>}
-      triggerClass="add-user-button inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-walnut hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"
+      trigger={triggerContent ?? <><span aria-hidden="true">+</span> Agregar cliente</>}
+      triggerClass={triggerClass ?? "add-user-button inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-walnut hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"}
       eyebrow="Directorio de clientes"
       title="Agregar cliente"
       description="Completa la información para registrar un nuevo cliente."
+      successRedirect={successRedirect}
     />
   );
 }

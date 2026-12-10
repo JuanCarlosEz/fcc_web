@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ModulePage } from "@/components/module-page";
 import { prisma } from "@/lib/prisma";
+import { clientDocumentLabel } from "@/lib/client-document";
 import { Prisma } from "@/src/generated/prisma/client";
 
 export const instant = false;
@@ -52,7 +53,7 @@ export default async function HistorialComprasClientePage({ params }: { params: 
       toolbar={<Link className="back-link" href="/clientes">Volver a clientes</Link>}
     >
       <div className="client-history-summary mb-4 grid grid-cols-1 gap-3 md:grid-cols-[2fr_1fr_1fr]">
-        <div className="grid min-w-0 content-center gap-1 rounded-xl border border-stone-200 bg-white p-4"><span className="text-xs text-muted">Cliente</span><strong className="break-words text-base text-ink">{client.nombreRazonSocial}</strong><small className="text-xs text-muted">{client.tipoDocumento}: {client.numeroDocumento} · {client.telefono}</small></div>
+        <div className="grid min-w-0 content-center gap-1 rounded-xl border border-stone-200 bg-white p-4"><span className="text-xs text-muted">Cliente</span><strong className="break-words text-base text-ink">{client.nombreRazonSocial}</strong><small className="text-xs text-muted">{clientDocumentLabel(client.tipoDocumento)}: {client.numeroDocumento} · {client.telefono}</small></div>
         <div className="grid content-center gap-1 rounded-xl border border-stone-200 bg-white p-4"><span className="text-xs text-muted">Compras registradas</span><strong className="text-xl text-ink">{sales.length}</strong></div>
         <div className="grid content-center gap-1 rounded-xl border border-stone-200 bg-white p-4"><span className="text-xs text-muted">Total comprado</span><strong className="text-xl text-ink">S/ {totalComprado.toFixed(2)}</strong></div>
       </div>

@@ -5,6 +5,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createCotizacionAction, type QuoteFormState } from "@/app/cotizaciones/actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
+import { clientDocumentLabel } from "@/lib/client-document";
 
 export type QuoteClientOption = { id: string; nombreRazonSocial: string; tipoDocumento: string; numeroDocumento: string };
 export type QuoteProductOption = { id: string; codigo: string; nombre: string; precio: string; stock: number; colores: { id: string; nombre: string; stock: number }[] };
@@ -48,7 +49,7 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
       {clients.length === 0 && <p className="m-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Primero registra un cliente para asociarlo a la cotización.</p>}
       <form action={formAction} className="grid gap-5 p-5 sm:p-6" ref={formRef} onSubmit={preserveBeforeSubmit}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <label className={labelClass}>Cliente<select className={controlClass} name="clienteId" required defaultValue=""><option value="" disabled>Selecciona un cliente</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.nombreRazonSocial} — {client.tipoDocumento}: {client.numeroDocumento}</option>)}</select></label>
+          <label className={labelClass}>Cliente<select className={controlClass} name="clienteId" required defaultValue=""><option value="" disabled>Selecciona un cliente</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.nombreRazonSocial} — {clientDocumentLabel(client.tipoDocumento)}: {client.numeroDocumento}</option>)}</select></label>
           <label className={labelClass}>Tipo de cotización<select className={controlClass} name="tipo" value={type} onChange={(event) => setType(event.target.value)}><option value="TIENDA">Mueble disponible en tienda</option><option value="PEDIDO">Pedido de mueble a medida</option></select></label>
         </div>
         <div className="rounded-xl border border-sage/15 bg-sage/5 px-4 py-3 text-sm text-stone-700" role="status">¿El mueble está en la tienda o es un pedido a medida? <strong className="ml-1 text-sage">{type === "TIENDA" ? "Está en tienda" : "Es un pedido a medida"}</strong></div>

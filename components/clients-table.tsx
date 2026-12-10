@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ClientDetailsDialog, type ClientDetailsValues } from "@/components/client-details-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { clientDocumentLabel } from "@/lib/client-document";
 
 type ClientRow = ClientDetailsValues;
 
@@ -83,6 +84,7 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
             <option value="TODOS">Todos</option>
             <option value="DNI">DNI</option>
             <option value="RUC">RUC</option>
+            <option value="CARNET_EXTRANJERIA">Carnet de Extranjería</option>
           </Select>
         </div>
         <p className="client-result-count m-0 text-xs text-muted sm:col-span-2 sm:text-right" aria-live="polite">
@@ -123,7 +125,7 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
               >
                 <td className="px-4 py-4 text-sm font-semibold text-ink sm:px-5" data-label="Nombre o razón social">{client.nombreRazonSocial}</td>
                 <td className="px-4 py-4 text-sm text-stone-700 sm:px-5" data-label="Documento">
-                  <span className="client-document-value inline-flex items-center gap-2 whitespace-nowrap"><span className="client-document-type inline-flex min-w-10 justify-center rounded-full bg-oak/30 px-2 py-1 text-[10px] font-bold text-walnut">{client.tipoDocumento}</span><span>{client.numeroDocumento}</span></span>
+                  <span className="client-document-value inline-flex items-center gap-2 whitespace-nowrap"><span className="client-document-type inline-flex min-w-10 justify-center rounded-full bg-oak/30 px-2 py-1 text-[10px] font-bold text-walnut">{clientDocumentLabel(client.tipoDocumento)}</span><span>{client.numeroDocumento}</span></span>
                 </td>
                 <td className="px-4 py-4 text-sm text-stone-700 sm:px-5" data-label="Teléfono">{client.telefono}</td>
               </tr>

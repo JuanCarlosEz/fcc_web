@@ -4,6 +4,8 @@ import { auth } from "@/auth";
 import { ModulePage } from "@/components/module-page";
 import { ReceiptActions } from "@/components/receipt-actions";
 import { prisma } from "@/lib/prisma";
+import { clientDocumentLabel } from "@/lib/client-document";
+import { firstNameOnly } from "@/lib/person-name";
 import { getReceiptCompanyInfo } from "@/lib/receipt-company";
 import { amountInWords, receiptLineUnitValue, receiptTypeLabels, type ReceiptData } from "@/lib/sales-receipt";
 
@@ -65,7 +67,7 @@ export default async function SaleReceiptPage({ params }: { params: Promise<{ id
         </header>
         <section className="mt-5">
           <h2 className="mb-2 text-xs font-bold uppercase">Datos del cliente</h2>
-          <dl className="grid grid-cols-[minmax(110px,145px)_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs"><dt>Fecha de emisión</dt><dd className="m-0">{new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeZone: "America/Lima" }).format(new Date(sale.creadoEn))}</dd><dt>Señor(es)</dt><dd className="m-0 break-words">{sale.cliente.nombreRazonSocial}</dd><dt>{sale.tipoComprobante === "FACTURA" ? "RUC" : sale.cliente.tipoDocumento}</dt><dd className="m-0">{sale.cliente.numeroDocumento}</dd>{sale.tipoComprobante === "FACTURA" && <><dt>Contacto</dt><dd className="m-0">{sale.cliente.telefono}</dd></>}<dt>Atendido por</dt><dd className="m-0">{sale.vendedor}</dd><dt>Tipo de moneda</dt><dd className="m-0">SOLES</dd></dl>
+          <dl className="grid grid-cols-[minmax(110px,145px)_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs"><dt>Fecha de emisión</dt><dd className="m-0">{new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeZone: "America/Lima" }).format(new Date(sale.creadoEn))}</dd><dt>Señor(es)</dt><dd className="m-0 break-words">{sale.cliente.nombreRazonSocial}</dd><dt>{sale.tipoComprobante === "FACTURA" ? "RUC" : clientDocumentLabel(sale.cliente.tipoDocumento)}</dt><dd className="m-0">{sale.cliente.numeroDocumento}</dd>{sale.tipoComprobante === "FACTURA" && <><dt>Contacto</dt><dd className="m-0">{sale.cliente.telefono}</dd></>}<dt>Atendido por</dt><dd className="m-0">{firstNameOnly(sale.vendedor)}</dd><dt>Tipo de moneda</dt><dd className="m-0">SOLES</dd></dl>
         </section>
         <section className="mt-5">
           <h2 className="mb-2 text-xs font-bold uppercase">Detalle</h2>

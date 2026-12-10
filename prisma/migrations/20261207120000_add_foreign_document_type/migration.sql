@@ -1,0 +1,4 @@
+ALTER TYPE "TipoDocumentoCliente" ADD VALUE 'CARNET_EXTRANJERIA';
+
+ALTER TABLE "clientes"
+ALTER COLUMN "numeroDocumento" TYPE VARCHAR(19);

@@ -6,7 +6,7 @@ import { useToast } from "@/components/toast-provider";
 
 export type DialogActions = { close: () => void; success: (message: string) => void };
 
-export function ActionDialog({ trigger, triggerClass, eyebrow, title, description, size = "wide", headerAction, open: controlledOpen, onOpenChange, children }: {
+export function ActionDialog({ trigger, triggerClass, eyebrow, title, description, size = "wide", headerAction, open: controlledOpen, onOpenChange, successRedirect, children }: {
   trigger?: ReactNode;
   triggerClass?: string;
   eyebrow: string;
@@ -16,6 +16,7 @@ export function ActionDialog({ trigger, triggerClass, eyebrow, title, descriptio
   headerAction?: ReactNode | ((actions: DialogActions) => ReactNode);
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  successRedirect?: string;
   children: (actions: DialogActions) => ReactNode;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
@@ -32,8 +33,9 @@ export function ActionDialog({ trigger, triggerClass, eyebrow, title, descriptio
   const success = useCallback((message: string) => {
     pushToast("success", message);
     setOpen(false);
-    router.refresh();
-  }, [pushToast, router, setOpen]);
+    if (successRedirect) router.push(successRedirect);
+    else router.refresh();
+  }, [pushToast, router, setOpen, successRedirect]);
 
   useEffect(() => {
     if (!open) return;

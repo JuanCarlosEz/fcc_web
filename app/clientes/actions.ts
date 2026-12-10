@@ -28,13 +28,12 @@ function parseClientInput(formData: FormData): { data?: ClientInput; error?: str
     return { error: "El nombre o razón social debe tener entre 2 y 150 caracteres." };
   }
 
-  if (rawTipoDocumento !== "DNI" && rawTipoDocumento !== "RUC") {
-    return { error: "Selecciona DNI o RUC." };
+  if (!Object.values(TipoDocumentoCliente).includes(rawTipoDocumento as TipoDocumentoCliente)) {
+    return { error: "Selecciona un tipo de documento válido." };
   }
   const tipoDocumento = rawTipoDocumento as TipoDocumentoCliente;
-  const documentLength = tipoDocumento === TipoDocumentoCliente.DNI ? 8 : 11;
-  if (!new RegExp(`^\\d{${documentLength}}$`).test(numeroDocumento)) {
-    return { error: `${tipoDocumento} debe contener exactamente ${documentLength} dígitos.` };
+  if (!/^\d{2,19}$/.test(numeroDocumento)) {
+    return { error: "El número de documento debe contener solo dígitos: mínimo 2 y máximo 19." };
   }
 
   const phoneDigits = telefono.replace(/\D/g, "");

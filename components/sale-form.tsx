@@ -5,6 +5,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createSaleAction, type SaleFormState } from "@/app/ventas/actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
+import { clientDocumentLabel } from "@/lib/client-document";
 
 export type SaleClientOption = {
   id: string;
@@ -87,7 +88,7 @@ export function SaleForm({ clients, products, onSuccess, onCancel }: { clients: 
             <label htmlFor="venta-cliente">Cliente</label>
             <select className={control} id="venta-cliente" name="clienteId" required value={clientId} onChange={(event) => setClientId(event.target.value)}>
               <option value="" disabled>Selecciona un cliente registrado</option>
-              {clients.map((client) => <option key={client.id} value={client.id}>{client.nombreRazonSocial} — {client.tipoDocumento}: {client.numeroDocumento}</option>)}
+              {clients.map((client) => <option key={client.id} value={client.id}>{client.nombreRazonSocial} — {clientDocumentLabel(client.tipoDocumento)}: {client.numeroDocumento}</option>)}
             </select>
           </div>
           <div className={field}>

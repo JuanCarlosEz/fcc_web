@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { ModulePage } from "@/components/module-page";
 import { PedidoDetailActions } from "@/components/pedido-detail-actions";
 import { prisma } from "@/lib/prisma";
+import { clientDocumentLabel } from "@/lib/client-document";
 
 export const instant = false;
 
@@ -41,7 +42,7 @@ export default async function PedidoDetailPage({ params }: { params: Promise<{ i
             <strong className="text-xl font-semibold text-sage">S/ {pedido.precioAcordado.toFixed(2)}</strong>
           </header>
           <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
-            <section className="rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Cliente</h3><p className="mb-1 text-sm"><strong>{pedido.cliente.nombreRazonSocial}</strong></p><p className="mb-1 text-sm">{pedido.cliente.tipoDocumento}: {pedido.cliente.numeroDocumento}</p><p className="m-0 text-sm">Teléfono: {pedido.cliente.telefono}</p></section>
+            <section className="rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Cliente</h3><p className="mb-1 text-sm"><strong>{pedido.cliente.nombreRazonSocial}</strong></p><p className="mb-1 text-sm">{clientDocumentLabel(pedido.cliente.tipoDocumento)}: {pedido.cliente.numeroDocumento}</p><p className="m-0 text-sm">Teléfono: {pedido.cliente.telefono}</p></section>
             <section className="rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Especificaciones</h3><p className="m-0 whitespace-pre-wrap text-sm text-stone-700">{pedido.especificaciones}</p></section>
             <section className="rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Proveedor de elaboración</h3>{pedido.proveedor ? <><p className="mb-1 text-sm"><strong>{pedido.proveedor.nombreRazonSocial}</strong></p><p className="mb-1 text-sm">Teléfono: {pedido.proveedor.telefono}</p>{pedido.proveedor.personaContacto && <p className="m-0 text-sm">Contacto: {pedido.proveedor.personaContacto}</p>}</> : <p className="m-0 text-sm text-muted">Aún no se ha designado un proveedor.</p>}</section>
             <section className="rounded-lg bg-stone-50 p-4"><h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted">Pagos</h3><div className="grid gap-2 text-sm"><div className="flex justify-between gap-2"><span>Precio total acordado</span><strong>S/ {pedido.precioAcordado.toFixed(2)}</strong></div><div className="flex justify-between gap-2"><span>Adelanto registrado (50 %)</span><strong>S/ {pedido.anticipo.toFixed(2)}</strong></div><div className="flex justify-between gap-2 border-t border-stone-200 pt-2"><span>Saldo pendiente</span><strong className="text-sage">S/ {pedido.saldoPendiente.toFixed(2)}</strong></div></div></section>

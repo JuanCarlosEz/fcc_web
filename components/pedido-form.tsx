@@ -6,6 +6,7 @@ import { createPedidoAction, type PedidoFormState } from "@/app/pedidos/actions"
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { createPedidoImageSignature } from "@/app/pedidos/image-actions";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
+import { clientDocumentLabel } from "@/lib/client-document";
 
 type Client = { id: string; nombreRazonSocial: string; tipoDocumento: string; numeroDocumento: string };
 const initialState: PedidoFormState = { status: "idle", message: "" };
@@ -68,7 +69,7 @@ export function PedidoForm({ clients, onSuccess, onCancel }: { clients: Client[]
             <label htmlFor="pedido-cliente">Cliente</label>
             <select className={control} id="pedido-cliente" name="clienteId" required defaultValue="">
               <option value="" disabled>Selecciona un cliente</option>
-              {clients.map((client) => <option value={client.id} key={client.id}>{client.nombreRazonSocial} — {client.tipoDocumento}: {client.numeroDocumento}</option>)}
+              {clients.map((client) => <option value={client.id} key={client.id}>{client.nombreRazonSocial} — {clientDocumentLabel(client.tipoDocumento)}: {client.numeroDocumento}</option>)}
             </select>
           </div>
           <div className={field}>

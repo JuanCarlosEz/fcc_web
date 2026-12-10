@@ -16,7 +16,7 @@ import {
 type ClientFormValues = {
   id?: string;
   nombreRazonSocial: string;
-  tipoDocumento: "DNI" | "RUC";
+  tipoDocumento: "DNI" | "RUC" | "CARNET_EXTRANJERIA";
   numeroDocumento: string;
   telefono: string;
 };
@@ -24,14 +24,15 @@ type ClientFormValues = {
 const initialState: ClientFormState = { status: "idle", message: "" };
 
 export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFormValues; onSuccess?: (message: string) => void; onCancel?: () => void }) {
-  const [documentType, setDocumentType] = useState<"DNI" | "RUC">(client?.tipoDocumento ?? "DNI");
+  const [documentType, setDocumentType] = useState<ClientFormValues["tipoDocumento"]>(client?.tipoDocumento ?? "DNI");
+  const [documentNumber, setDocumentNumber] = useState(client?.numeroDocumento ?? "");
   const action = client?.id
     ? updateClientAction.bind(null, client.id)
     : createClientAction;
   const [state, formAction, pending] = useActionState(action, initialState);
   const { formRef, preserveBeforeSubmit } = usePreserveFormOnError(state);
   const successHandled = useRef(false);
-  const documentLength = documentType === "DNI" ? 8 : 11;
+  const documentTypeLabel = documentType === "CARNET_EXTRANJERIA" ? "Carnet de Extranjería" : documentType;
   const isEditing = Boolean(client?.id);
 
   useEffect(() => {
@@ -72,29 +73,31 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
               name="tipoDocumento"
               className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20"
               value={documentType}
-              onChange={(event) => setDocumentType(event.target.value as "DNI" | "RUC")}
+              onChange={(event) => setDocumentType(event.target.value as ClientFormValues["tipoDocumento"])}
               required
             >
               <option value="DNI">DNI</option>
               <option value="RUC">RUC</option>
+              <option value="CARNET_EXTRANJERIA">Carnet de Extranjería</option>
             </Select>
           </div>
           <div className="grid gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="numeroDocumento">Número de {documentType}</label>
+            <label className="text-sm font-medium text-stone-700" htmlFor="numeroDocumento">Número de {documentTypeLabel}</label>
             <Input
               id="numeroDocumento"
               name="numeroDocumento"
               type="text"
               className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20"
               inputMode="numeric"
-              pattern={`[0-9]{${documentLength}}`}
-              minLength={documentLength}
-              maxLength={documentLength}
-              placeholder={`${documentLength} dígitos`}
-              defaultValue={client?.numeroDocumento ?? ""}
+              pattern="[0-9]{2,19}"
+              minLength={2}
+              maxLength={19}
+              placeholder="De 2 a 19 dígitos"
+              value={documentNumber}
+              onChange={(event) => setDocumentNumber(event.target.value.replace(/\D/g, "").slice(0, 19))}
               required
             />
-            <small className="text-xs text-muted">{documentType === "DNI" ? "Debe tener 8 dígitos." : "Debe tener 11 dígitos."}</small>
+            <small className="text-xs text-muted">Ingresa solo números, entre 2 y 19 dígitos.</small>
           </div>
           <div className="client-field-full grid gap-2 sm:col-span-2">
             <label className="text-sm font-medium text-stone-700" htmlFor="telefono">Teléfono</label>
