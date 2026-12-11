@@ -82,7 +82,7 @@ export function ActionDialog({ trigger, triggerClass, eyebrow, title, descriptio
     <>
       {trigger !== undefined && trigger !== null && <button ref={triggerRef} type="button" className={triggerClass} onClick={() => setOpen(true)} aria-haspopup="dialog">{trigger}</button>}
       {open && (
-        <div className="fixed inset-0 z-[1200] grid place-items-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6 max-sm:items-end max-sm:p-2" onMouseDown={closeFromBackdrop}>
+        <div className="fixed inset-0 z-[1200] grid place-items-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6 max-sm:items-end max-sm:p-2" data-stop-row-events onClick={(event) => event.stopPropagation()} onMouseDown={closeFromBackdrop}>
           <section
             ref={dialogRef}
             className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-ivory shadow-2xl ${size === "receipt" ? "max-w-[960px]" : "max-w-5xl"}`}

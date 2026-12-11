@@ -7,22 +7,27 @@ import { ActionDialog } from "@/components/action-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useToast } from "@/components/toast-provider";
 import { SupplierForm, type ProductOption, type SupplierFormValues } from "@/components/supplier-form";
+import { SupplierExpenseDialog } from "@/components/supplier-expense-dialog";
 
 type SupplierRow = SupplierFormValues & {
+  activo: boolean;
   personaContacto: string | null;
   correo: string | null;
   direccion: string | null;
   productos: { id: string; codigo: string; nombre: string }[];
 };
+type SupplierPayment = { id: string; proveedor: string; concepto: string; importe: string; fecha: string; usuario: string };
 
-export function SuppliersTable({ suppliers, products }: { suppliers: SupplierRow[]; products: ProductOption[] }) {
+export function SuppliersTable({ suppliers, products, today, payments }: { suppliers: SupplierRow[]; products: ProductOption[]; today: string; payments: SupplierPayment[] }) {
   const router = useRouter();
   const pushToast = useToast();
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierRow | null>(null);
   const [isEditingSupplier, setIsEditingSupplier] = useState(false);
   const [supplierToDelete, setSupplierToDelete] = useState<SupplierRow | null>(null);
+  const [nameFilter, setNameFilter] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const filteredSuppliers = suppliers.filter((supplier) => supplier.nombreRazonSocial.toLocaleLowerCase("es").includes(nameFilter.trim().toLocaleLowerCase("es")));
 
   function deleteSupplier() {
     if (!supplierToDelete) return;
@@ -39,24 +44,24 @@ export function SuppliersTable({ suppliers, products }: { suppliers: SupplierRow
     });
   }
 
-  if (!suppliers.length) {
-    return <div className="rounded-xl border border-dashed border-stone-300 bg-ivory p-8 text-center"><strong className="text-sm font-semibold text-ink">Aún no hay proveedores.</strong><p className="mb-0 mt-2 text-sm text-muted">Registra aquí los proveedores que abastecen tus muebles y materiales.</p></div>;
-  }
-
   return (
-    <div className="overflow-x-auto">
+    <div className="grid min-w-0 gap-3 p-4">
+      <label className="grid w-full max-w-md gap-1.5 text-xs font-semibold text-stone-600">Buscar por nombre<input className="h-10 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" type="search" value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} placeholder="Nombre o razón social" /></label>
+      {!suppliers.length ? <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center"><strong className="text-sm font-semibold text-ink">Aún no hay proveedores.</strong><p className="mb-0 mt-2 text-sm text-muted">Registra aquí los proveedores que abastecen tus muebles y materiales.</p></div> : !filteredSuppliers.length ? <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center"><strong className="text-sm font-semibold text-ink">No se encontraron proveedores.</strong><p className="mb-0 mt-2 text-sm text-muted">Prueba con otro nombre o razón social.</p></div> : <div className="overflow-x-auto">
       <table className="w-full min-w-[780px] border-collapse text-left">
-        <thead><tr className="border-b border-stone-200 bg-stone-50 text-[10px] uppercase tracking-wider text-muted"><th className="px-4 py-3">Proveedor</th><th className="px-4 py-3">Contacto</th><th className="px-4 py-3">Teléfono</th><th className="px-4 py-3">Correo / dirección</th><th className="px-4 py-3">Productos suministrados</th></tr></thead>
-        <tbody>{suppliers.map((supplier) => (
-          <tr className="cursor-pointer border-b border-stone-100 align-top text-sm text-stone-700 last:border-0 transition-colors hover:bg-sage/5 focus:bg-sage/5 focus:outline-none" key={supplier.id} onClick={() => { setIsEditingSupplier(false); setSelectedSupplier(supplier); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setIsEditingSupplier(false); setSelectedSupplier(supplier); } }} tabIndex={0} role="button" aria-label={`Ver detalle de ${supplier.nombreRazonSocial}`}>
+        <thead><tr className="border-b border-stone-200 bg-stone-50 text-[10px] uppercase tracking-wider text-muted"><th className="px-4 py-3">Proveedor</th><th className="px-4 py-3">Contacto</th><th className="px-4 py-3">Teléfono</th><th className="px-4 py-3">Correo / dirección</th><th className="px-4 py-3">Productos suministrados</th><th className="px-4 py-3">Pago</th></tr></thead>
+        <tbody>{filteredSuppliers.map((supplier) => (
+          <tr className="cursor-pointer border-b border-stone-100 align-top text-sm text-stone-700 last:border-0 transition-colors hover:bg-sage/5 focus:bg-sage/5 focus:outline-none" key={supplier.id} onClick={() => { setIsEditingSupplier(false); setSelectedSupplier(supplier); }} onKeyDown={(event) => { if (event.target instanceof HTMLElement && event.target.closest("button, [data-stop-row-events]")) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setIsEditingSupplier(false); setSelectedSupplier(supplier); } }} tabIndex={0} aria-label={`Ver detalle de ${supplier.nombreRazonSocial}`}>
             <td className="px-4 py-3" data-label="Proveedor"><strong className="font-semibold text-ink">{supplier.nombreRazonSocial}</strong>{supplier.personaContacto && <small className="mt-1 block text-xs text-muted">{supplier.personaContacto}</small>}</td>
             <td className="px-4 py-3" data-label="Contacto">{supplier.personaContacto ?? "—"}</td>
             <td className="whitespace-nowrap px-4 py-3" data-label="Teléfono">{supplier.telefono}</td>
             <td className="max-w-52 break-words px-4 py-3" data-label="Correo / dirección">{supplier.correo ?? "—"}<small className="mt-1 block text-xs text-muted">{supplier.direccion ?? ""}</small></td>
             <td className="max-w-72 whitespace-normal px-4 py-3 text-xs" data-label="Productos">{supplier.productos.length ? supplier.productos.map((item) => `${item.nombre} (${item.codigo})`).join(", ") : <span className="text-muted">Sin productos asociados</span>}</td>
+            <td className="px-4 py-3" data-label="Pago"><SupplierExpenseDialog supplier={supplier} today={today} active={supplier.activo} /></td>
           </tr>
         ))}</tbody>
       </table>
+      </div>}
       <ActionDialog
         open={Boolean(selectedSupplier)}
         onOpenChange={(open) => { if (!open) { setSelectedSupplier(null); setIsEditingSupplier(false); } }}
@@ -76,7 +81,7 @@ export function SuppliersTable({ suppliers, products }: { suppliers: SupplierRow
       >
         {() => selectedSupplier && (isEditingSupplier
           ? <SupplierForm key={`edit-${selectedSupplier.id}`} products={products} supplier={selectedSupplier} onSuccess={(message) => { setSelectedSupplier(null); setIsEditingSupplier(false); pushToast("success", message); router.refresh(); }} onCancel={() => setIsEditingSupplier(false)} />
-          : <SupplierDetails supplier={selectedSupplier} />)}
+          : <SupplierDetails supplier={selectedSupplier} payments={payments.filter((payment) => payment.proveedor === selectedSupplier.nombreRazonSocial)} />)}
       </ActionDialog>
       <ConfirmDialog
         open={Boolean(supplierToDelete)}
@@ -91,7 +96,7 @@ export function SuppliersTable({ suppliers, products }: { suppliers: SupplierRow
   );
 }
 
-function SupplierDetails({ supplier }: { supplier: SupplierRow }) {
+function SupplierDetails({ supplier, payments }: { supplier: SupplierRow; payments: SupplierPayment[] }) {
   const facts = [
     ["Persona de contacto", supplier.personaContacto || "No registrada"],
     ["Teléfono", supplier.telefono],
@@ -104,6 +109,10 @@ function SupplierDetails({ supplier }: { supplier: SupplierRow }) {
     <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5" aria-labelledby="supplier-products-heading">
       <div className="mb-3 flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-semibold text-ink" id="supplier-products-heading">Productos que suministra</h3><span className="rounded-full bg-sage/10 px-2.5 py-1 text-xs font-semibold text-sage">{supplier.productos.length}</span></div>
       {supplier.productos.length ? <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">{supplier.productos.map((product) => <li className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-stone-100 bg-stone-50/70 px-3 py-2.5" key={product.id}><span className="truncate text-sm font-medium text-ink">{product.nombre}</span><code className="shrink-0 rounded bg-white px-2 py-1 text-[11px] text-stone-600">{product.codigo}</code></li>)}</ul> : <p className="m-0 rounded-lg bg-stone-50 p-4 text-sm text-muted">No tiene productos asociados.</p>}
+    </section>
+    <section className="overflow-hidden rounded-xl border border-stone-200 bg-white" aria-labelledby="supplier-payment-history-heading">
+      <header className="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-3 sm:px-5"><h3 className="m-0 text-sm font-semibold text-ink" id="supplier-payment-history-heading">Historial de pagos</h3><span className="rounded-full bg-sage/10 px-2.5 py-1 text-xs font-semibold text-sage">{payments.length}</span></header>
+      {payments.length ? <div className="overflow-x-auto"><table className="w-full min-w-[560px] border-collapse text-left text-sm"><thead><tr className="border-b border-stone-200 bg-stone-50 text-[10px] uppercase tracking-wider text-muted"><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Concepto</th><th className="px-4 py-3">Importe</th><th className="px-4 py-3">Registrado por</th></tr></thead><tbody>{payments.map((payment) => <tr className="border-b border-stone-100 last:border-0" key={payment.id}><td className="whitespace-nowrap px-4 py-3 text-xs">{new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(`${payment.fecha}T12:00:00Z`))}</td><td className="max-w-64 break-words px-4 py-3">{payment.concepto}</td><td className="whitespace-nowrap px-4 py-3 font-semibold text-red-700">S/ {payment.importe}</td><td className="px-4 py-3 text-xs">{payment.usuario}</td></tr>)}</tbody></table></div> : <p className="m-0 p-5 text-sm text-muted">Todavía no hay pagos registrados para este proveedor.</p>}
     </section>
   </div>;
 }

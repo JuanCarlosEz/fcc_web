@@ -32,6 +32,15 @@ const labels: Record<string, string> = {
 
 export function PedidosTable({ orders, filters, proveedores }: { orders: PedidoRow[]; filters: { buscar: string; estado: string; entregaDesde: string; entregaHasta: string }; proveedores: { id: string; nombreRazonSocial: string }[] }) {
   const hasFilters = Boolean(filters.buscar || filters.estado || filters.entregaDesde || filters.entregaHasta);
+  const statusHref = (status: string) => {
+    const params = new URLSearchParams();
+    if (filters.buscar) params.set("buscar", filters.buscar);
+    if (status) params.set("estado", status);
+    if (filters.entregaDesde) params.set("entregaDesde", filters.entregaDesde);
+    if (filters.entregaHasta) params.set("entregaHasta", filters.entregaHasta);
+    const query = params.toString();
+    return query ? `/pedidos?${query}` : "/pedidos";
+  };
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const returnFocusRef = useRef<HTMLTableRowElement | null>(null);
   const closeDialog = useCallback(() => {
@@ -48,6 +57,12 @@ export function PedidosTable({ orders, filters, proveedores }: { orders: PedidoR
       <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600">Entrega hasta<input className="h-10 min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" type="date" name="entregaHasta" defaultValue={filters.entregaHasta} min={filters.entregaDesde || undefined} /></label>
       <div className="flex items-center gap-3"><button className="min-h-10 rounded-lg bg-sage px-4 text-sm font-semibold text-white hover:bg-walnut" type="submit">Filtrar</button>{hasFilters && <Link className="text-sm font-semibold text-sage hover:underline" href="/pedidos">Limpiar</Link>}</div>
     </form>
+    <nav className="mb-4 flex flex-wrap gap-2" aria-label="Filtrar pedidos por estado">
+      {[{ value: "", label: "Todos" }, ...Object.entries(labels).map(([value, label]) => ({ value, label }))].map(({ value, label }) => {
+        const active = filters.estado === value;
+        return <Link key={value || "todos"} href={statusHref(value)} aria-current={active ? "page" : undefined} className={`inline-flex min-h-9 items-center justify-center rounded-full border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 ${active ? "border-sage bg-sage text-white shadow-sm" : "border-stone-300 bg-white text-stone-700 hover:border-sage/50 hover:bg-sage/5 hover:text-sage"}`}>{label}</Link>;
+      })}
+    </nav>
     <p className="mb-3 text-sm text-muted" role="status">{orders.length} {orders.length === 1 ? "pedido encontrado" : "pedidos encontrados"}</p>
     {!orders.length ? <div className="rounded-xl border border-dashed border-stone-300 bg-ivory p-8 text-center"><strong className="text-sm font-semibold text-ink">{hasFilters ? "No se encontraron pedidos con esos filtros." : "Aún no hay pedidos registrados."}</strong><p className="mb-0 mt-2 text-sm text-muted">{hasFilters ? "Prueba con otro cliente, mueble, estado o fecha de entrega." : "Registra el pedido de un mueble a medida para comenzar."}</p></div> : <div className="overflow-x-auto rounded-xl border border-stone-200 bg-ivory shadow-sm">
       <table className="w-full min-w-[900px] table-fixed border-collapse text-left">

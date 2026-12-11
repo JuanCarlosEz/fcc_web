@@ -26,5 +26,7 @@ export async function createEgresoAction(_previous: CashExpenseFormState, formDa
     data: { id: randomUUID(), proveedor: provider.nombreRazonSocial, concepto, importe: new Prisma.Decimal(importeRaw), fecha: localDayStart(fecha), usuarioId: session.user.id },
   }); } catch { return { status: "error", message: "No se pudo registrar el egreso. Revisa los datos e inténtalo nuevamente." }; }
   revalidatePath("/caja");
+  revalidatePath("/proveedores");
+  if (formData.get("origen") === "proveedores") return { status: "success", message: "Pago al proveedor registrado correctamente." };
   redirect(`/caja?periodo=dia&dia=${fecha}&egreso=registrado`);
 }

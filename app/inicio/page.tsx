@@ -6,8 +6,11 @@ import { ModulePage } from "@/components/module-page";
 import { ClientCreateDialog } from "@/components/client-create-dialog";
 import { QuoteCreateDialog, SaleCreateDialog } from "@/components/transaction-create-dialogs";
 import { PedidoCreateDialog } from "@/components/pedido-create-dialog";
+import { ProductCreateDialog } from "@/components/product-form-dialog";
+import { RestockDialog } from "@/components/inventory-controls";
 import { prisma } from "@/lib/prisma";
 import { limaToday, money } from "@/lib/caja-period";
+import { getNextProductCode } from "@/lib/product-code";
 import { ModuleIcon, type ModuleIconName } from "@/components/module-icon";
 
 export const instant = false;
@@ -25,6 +28,18 @@ export default async function InicioPage() {
     prisma.producto.findMany({ where: { stock: { gt: 0 } }, orderBy: { nombre: "asc" }, select: { id: true, codigo: true, nombre: true, precio: true, stock: true, colores: { select: { id: true, nombre: true, stock: true }, orderBy: { nombre: "asc" } } } }),
   ]);
   const products = productRecords.map((product) => ({ ...product, precio: product.precio.toFixed(2) }));
+  let categories: { id: string; nombre: string }[] = [];
+  let suggestedCode = "";
+  let restockProducts: { id: string; codigo: string; nombre: string; stock: number; stockMinimo: number; colores: { id: string; nombre: string; stock: number }[] }[] = [];
+  let suppliers: { id: string; nombreRazonSocial: string }[] = [];
+  if (isAdmin) {
+    [categories, suggestedCode, restockProducts, suppliers] = await Promise.all([
+      prisma.categoriaProducto.findMany({ orderBy: { nombre: "asc" }, select: { id: true, nombre: true } }),
+      getNextProductCode(),
+      prisma.producto.findMany({ orderBy: { nombre: "asc" }, select: { id: true, codigo: true, nombre: true, stock: true, stockMinimo: true, colores: { select: { id: true, nombre: true, stock: true }, orderBy: { nombre: "asc" } } } }),
+      prisma.proveedor.findMany({ where: { activo: true }, select: { id: true, nombreRazonSocial: true }, orderBy: { nombreRazonSocial: "asc" } }),
+    ]);
+  }
   const displayName = session.user.name?.trim().split(/\s+/)[0] || session.user.email?.split("@")[0] || "equipo";
   const quickLinks: { label: string; description: string; href: string; icon: ModuleIconName }[] = [
     { label: "Agregar cliente", description: "Registrar datos de contacto", href: "/clientes/nuevo", icon: "clients" },
@@ -52,6 +67,8 @@ export default async function InicioPage() {
               if (item.label === "Generar venta") return <SaleCreateDialog key={item.label} clients={clients} products={products} successRedirect="/ventas" triggerClass={triggerClass} triggerContent={content} />;
               if (item.label === "Generar cotización") return <QuoteCreateDialog key={item.label} clients={clients} products={products} today={limaToday()} successRedirect="/cotizaciones" triggerClass={triggerClass} triggerContent={content} />;
               if (item.label === "Generar pedido") return <PedidoCreateDialog key={item.label} clients={clients} successRedirect="/pedidos" triggerClass={triggerClass} triggerContent={content} />;
+              if (item.label === "Agregar producto") return <ProductCreateDialog key={item.label} suggestedCode={suggestedCode} categories={categories} successRedirect="/productos" triggerClass={triggerClass} triggerContent={content} />;
+              if (item.label === "Ingresar reposición") return <RestockDialog key={item.label} products={restockProducts} suppliers={suppliers} today={limaToday()} triggerClass={triggerClass} triggerContent={content} />;
               return <Link className={triggerClass} href={item.href} key={item.label}>{content}</Link>;
             })}
           </nav>

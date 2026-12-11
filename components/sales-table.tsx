@@ -21,10 +21,13 @@ const receiptLabels: Record<string, string> = {
   FACTURA: "Factura",
 };
 
-export function SalesTable({ sales, filters }: { sales: SaleRow[]; filters: { cliente: string; desde: string; hasta: string } }) {
-  const hasFilters = Boolean(filters.cliente || filters.desde || filters.hasta);
+export function SalesTable({ sales, filters, isAdmin }: { sales: SaleRow[]; filters: { cliente: string; desde: string; hasta: string; periodo: string }; isAdmin: boolean }) {
+  const hasFilters = Boolean(filters.cliente || filters.desde || filters.hasta || filters.periodo === "siempre");
+  const clientParam = filters.cliente ? `cliente=${encodeURIComponent(filters.cliente)}&` : "";
   const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
   const returnFocusRef = useRef<HTMLTableRowElement | null>(null);
+  const rangeMenuRef = useRef<HTMLDetailsElement>(null);
+  const closeRangeMenu = () => { if (rangeMenuRef.current) rangeMenuRef.current.open = false; };
   const closeDialog = useCallback(() => {
     setSelectedSaleId(null);
     window.requestAnimationFrame(() => returnFocusRef.current?.focus());
@@ -34,10 +37,24 @@ export function SalesTable({ sales, filters }: { sales: SaleRow[]; filters: { cl
   return (
     <>
       <form className="mb-3 grid grid-cols-1 items-end gap-3 rounded-xl border border-stone-200 bg-ivory p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.5fr)_repeat(2,minmax(150px,1fr))_auto]" method="get" action="/ventas" aria-label="Filtrar ventas">
+        {filters.periodo === "siempre" && <input type="hidden" name="periodo" value="siempre" />}
         <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600">Cliente<input className="h-10 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" name="cliente" type="search" maxLength={120} placeholder="Nombre o razón social" defaultValue={filters.cliente} /></label>
         <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600">Desde<input className="h-10 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" name="desde" type="date" defaultValue={filters.desde} /></label>
         <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600">Hasta<input className="h-10 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" name="hasta" type="date" min={filters.desde || undefined} defaultValue={filters.hasta} /></label>
-        <div className="flex items-center gap-3"><button className="min-h-10 rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut" type="submit">Filtrar</button>{hasFilters && <Link className="text-sm font-semibold text-sage hover:underline" href="/ventas">Limpiar</Link>}</div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="min-h-10 rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut" type="submit">Filtrar</button>
+          {hasFilters && <Link className="text-sm font-semibold text-sage hover:underline" href="/ventas">Limpiar</Link>}
+          <details className="relative" ref={rangeMenuRef}>
+            <summary className="grid size-10 cursor-pointer list-none place-items-center rounded-lg border border-stone-300 bg-white text-xl font-bold leading-none text-ink transition hover:border-sage hover:bg-sage/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage [&::-webkit-details-marker]:hidden" aria-label="Opciones de rango de ventas" title="Opciones de rango de ventas"><span aria-hidden="true">⋮</span></summary>
+            <div className="absolute right-0 z-30 mt-2 grid min-w-48 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-xl">
+              {isAdmin && <Link onClick={closeRangeMenu} className="rounded-lg px-3 py-2.5 text-sm text-ink hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href={`/ventas?${clientParam}periodo=hoy`}>Hoy</Link>}
+              <Link onClick={closeRangeMenu} className="rounded-lg px-3 py-2.5 text-sm text-ink hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href={`/ventas?${clientParam}periodo=7dias`}>Últimos 7 días</Link>
+              <Link onClick={closeRangeMenu} className="rounded-lg px-3 py-2.5 text-sm text-ink hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href={`/ventas?${clientParam}periodo=15dias`}>Últimos 15 días</Link>
+              <Link onClick={closeRangeMenu} className="rounded-lg px-3 py-2.5 text-sm text-ink hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href={`/ventas?${clientParam}periodo=30dias`}>Últimos 30 días</Link>
+              <Link onClick={closeRangeMenu} className="rounded-lg px-3 py-2.5 text-sm text-ink hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href={`/ventas?${clientParam}periodo=siempre`}>Desde siempre</Link>
+            </div>
+          </details>
+        </div>
       </form>
       <p className="mb-3 text-sm text-muted" role="status">{sales.length} {sales.length === 1 ? "venta encontrada" : "ventas encontradas"}</p>
       {sales.length === 0 ? (

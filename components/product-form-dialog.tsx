@@ -6,7 +6,7 @@ import { ProductForm, type ProductFormValues } from "@/components/product-form";
 import { type ProductCategoryOption } from "@/components/product-category-manager";
 import { useToast } from "@/components/toast-provider";
 
-function ProductFormDialog({ product, suggestedCode, categories, trigger, triggerClass, title, description, eyebrow }: {
+function ProductFormDialog({ product, suggestedCode, categories, trigger, triggerClass, title, description, eyebrow, successRedirect }: {
   product?: ProductFormValues;
   suggestedCode?: string;
   categories: ProductCategoryOption[];
@@ -15,6 +15,7 @@ function ProductFormDialog({ product, suggestedCode, categories, trigger, trigge
   title: string;
   description: string;
   eyebrow: string;
+  successRedirect?: string;
 }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
@@ -26,8 +27,9 @@ function ProductFormDialog({ product, suggestedCode, categories, trigger, trigge
   const handleSuccess = useCallback((message: string) => {
     pushToast("success", message);
     setOpen(false);
-    router.refresh();
-  }, [pushToast, router]);
+    if (successRedirect) router.push(successRedirect);
+    else router.refresh();
+  }, [pushToast, router, successRedirect]);
 
   useEffect(() => {
     if (!open) return;
@@ -98,16 +100,17 @@ function ProductFormDialog({ product, suggestedCode, categories, trigger, trigge
   );
 }
 
-export function ProductCreateDialog({ suggestedCode, categories }: { suggestedCode: string; categories: ProductCategoryOption[] }) {
+export function ProductCreateDialog({ suggestedCode, categories, successRedirect, triggerClass, triggerContent }: { suggestedCode: string; categories: ProductCategoryOption[]; successRedirect?: string; triggerClass?: string; triggerContent?: ReactNode }) {
   return (
     <ProductFormDialog
       suggestedCode={suggestedCode}
       categories={categories}
-      trigger={<><span aria-hidden="true">+</span> Agregar producto</>}
-      triggerClass="add-user-button inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-walnut hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"
+      trigger={triggerContent ?? <><span aria-hidden="true">+</span> Agregar producto</>}
+      triggerClass={triggerClass ?? "add-user-button inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-walnut hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"}
       eyebrow="Catálogo de productos"
       title="Agregar producto"
       description="Completa los datos del mueble, sus colores, medidas e imagen."
+      successRedirect={successRedirect}
     />
   );
 }
