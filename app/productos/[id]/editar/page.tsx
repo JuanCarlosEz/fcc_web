@@ -34,6 +34,8 @@ export default async function EditarProductoPage({
       stock: true,
       imagenUrl: true,
       imagenPublicId: true,
+      imagenesUrl: true,
+      imagenesPublicId: true,
       colores: { select: { nombre: true }, orderBy: { nombre: "asc" } },
     },
   });

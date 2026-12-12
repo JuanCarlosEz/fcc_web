@@ -10,7 +10,7 @@ export const instant = false;
 export default async function NuevoProductoPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
-  if (session.user.role !== "ADMINISTRADOR" && session.user.role !== "VENDEDOR") {
+  if (session.user.role !== "ADMINISTRADOR") {
     redirect("/inicio");
   }
   const suggestedCode = await getNextProductCode();

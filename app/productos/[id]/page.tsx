@@ -40,6 +40,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     colores: product.colores.map((color) => ({ nombre: color.nombre })),
     imagenUrl: product.imagenUrl,
     imagenPublicId: product.imagenPublicId,
+    imagenesUrl: product.imagenesUrl,
+    imagenesPublicId: product.imagenesPublicId,
     stock: product.stock,
   };
 

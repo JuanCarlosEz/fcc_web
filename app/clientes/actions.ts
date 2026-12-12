@@ -32,14 +32,14 @@ function parseClientInput(formData: FormData): { data?: ClientInput; error?: str
     return { error: "Selecciona un tipo de documento válido." };
   }
   const tipoDocumento = rawTipoDocumento as TipoDocumentoCliente;
-  if (!/^\d{2,19}$/.test(numeroDocumento)) {
-    return { error: "El número de documento debe contener solo dígitos: mínimo 2 y máximo 19." };
-  }
+  const documentRules: Record<TipoDocumentoCliente, { pattern: RegExp; message: string }> = {
+    DNI: { pattern: /^\d{8}$/, message: "El DNI debe contener exactamente 8 dígitos." },
+    RUC: { pattern: /^\d{10,11}$/, message: "El RUC debe contener entre 10 y 11 dígitos." },
+    CARNET_EXTRANJERIA: { pattern: /^\d{4,12}$/, message: "El Carnet de Extranjería debe contener entre 4 y 12 dígitos." },
+  };
+  if (!documentRules[tipoDocumento].pattern.test(numeroDocumento)) return { error: documentRules[tipoDocumento].message };
 
-  const phoneDigits = telefono.replace(/\D/g, "");
-  if (!telefono || !/^[+\d\s()-]+$/.test(telefono) || phoneDigits.length < 7 || phoneDigits.length > 15 || telefono.length > 20) {
-    return { error: "Ingresa un teléfono válido de 7 a 15 dígitos." };
-  }
+  if (!/^\d{9}$/.test(telefono)) return { error: "El teléfono debe contener exactamente 9 dígitos numéricos." };
 
   return {
     data: { nombreRazonSocial, tipoDocumento, numeroDocumento, telefono },

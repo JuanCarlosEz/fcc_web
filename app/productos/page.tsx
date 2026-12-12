@@ -32,6 +32,8 @@ export default async function ProductosPage() {
         profundidad: true,
         imagenUrl: true,
         imagenPublicId: true,
+        imagenesUrl: true,
+        imagenesPublicId: true,
         colores: {
           select: { nombre: true },
           orderBy: { nombre: "asc" },
@@ -57,7 +59,7 @@ export default async function ProductosPage() {
       title="Productos"
       activeHref="/productos"
       subtitle="Administra las características, colores y precios del catálogo."
-      toolbar={<ProductCreateDialog suggestedCode={suggestedCode} categories={categories} />}
+      toolbar={session.user.role === "ADMINISTRADOR" ? <ProductCreateDialog suggestedCode={suggestedCode} categories={categories} /> : undefined}
     >
       <ProductsTable products={products} categories={categories} isAdmin={session.user.role === "ADMINISTRADOR"} />
     </ModulePage>

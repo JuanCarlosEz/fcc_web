@@ -11,8 +11,8 @@ export type CloudinarySignatureResult =
 
 export async function createProductImageSignature(): Promise<CloudinarySignatureResult> {
   const session = await auth();
-  if (!session?.user || !["ADMINISTRADOR", "VENDEDOR"].includes(session.user.role)) {
-    return { ok: false, message: "Inicia sesión con una cuenta autorizada para cargar imágenes." };
+  if (session?.user?.role !== "ADMINISTRADOR") {
+    return { ok: false, message: "Solo el administrador puede cargar imágenes de productos." };
   }
 
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;

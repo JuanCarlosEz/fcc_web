@@ -8,6 +8,8 @@ import { type ProductCategoryOption } from "@/components/product-category-manage
 type ProductViewValues = Omit<ProductFormValues, "id"> & { id: string; categoria: string };
 
 function ProductDetails({ product }: { product: ProductViewValues }) {
+  const [imageIndex, setImageIndex] = useState(0);
+  const images = product.imagenesUrl?.length ? product.imagenesUrl : product.imagenUrl ? [product.imagenUrl] : [];
   const dimensions = [
     ["Ancho", product.ancho],
     ["Alto", product.alto],
@@ -17,7 +19,18 @@ function ProductDetails({ product }: { product: ProductViewValues }) {
   return (
     <article className="product-detail-card product-view-modal-card overflow-hidden rounded-xl border border-stone-200 bg-white">
       <div className="product-detail-main grid grid-cols-1 gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(220px,.8fr)_minmax(0,1.2fr)]">
-        <div className="product-detail-image grid min-h-64 place-items-center overflow-hidden rounded-lg border border-stone-200 bg-stone-50 text-sm text-muted">{product.imagenUrl ? <img className="block max-h-[370px] w-full object-contain" src={product.imagenUrl} alt={`Imagen de ${product.nombre}`} /> : <span>Sin imagen registrada</span>}</div>
+        <div className="product-detail-image relative grid min-h-64 place-items-center overflow-hidden rounded-lg border border-stone-200 bg-stone-50 text-sm text-muted">
+          {images.length ? <>
+            <img className="block max-h-[370px] w-full object-contain" src={images[imageIndex] ?? images[0]} alt={`${product.nombre}, imagen ${imageIndex + 1} de ${images.length}`} />
+            {images.length > 1 && <>
+              <button type="button" className="absolute left-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-stone-200 bg-white/95 text-lg text-stone-700 shadow hover:bg-white" aria-label="Imagen anterior" onClick={() => setImageIndex((current) => (current - 1 + images.length) % images.length)}>‹</button>
+              <button type="button" className="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-stone-200 bg-white/95 text-lg text-stone-700 shadow hover:bg-white" aria-label="Imagen siguiente" onClick={() => setImageIndex((current) => (current + 1) % images.length)}>›</button>
+              <div className="absolute inset-x-0 bottom-2 flex items-center justify-center gap-1.5" aria-label={`Imagen ${imageIndex + 1} de ${images.length}`}>
+                {images.map((url, index) => <button key={`${url}-${index}`} type="button" className={`size-2.5 rounded-full border border-white shadow ${imageIndex === index ? "bg-sage" : "bg-white/80"}`} aria-label={`Mostrar imagen ${index + 1}`} aria-current={imageIndex === index} onClick={() => setImageIndex(index)} />)}
+              </div>
+            </>}
+          </> : <span>Sin imagen registrada</span>}
+        </div>
         <dl className="product-detail-facts m-0 grid grid-cols-1 content-start gap-2 sm:grid-cols-2">
           <div className="min-w-0 rounded-lg border border-stone-200 bg-stone-50/70 p-3"><dt className="mb-1.5 text-xs text-muted">Código</dt><dd className="m-0 break-words text-sm font-semibold text-ink">{product.codigo}</dd></div>
           <div className="min-w-0 rounded-lg border border-stone-200 bg-stone-50/70 p-3"><dt className="mb-1.5 text-xs text-muted">Categoría</dt><dd className="m-0 break-words text-sm font-semibold text-ink">{product.categoria}</dd></div>

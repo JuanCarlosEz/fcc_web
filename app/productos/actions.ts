@@ -23,27 +23,42 @@ type ProductInput = {
   precio: Prisma.Decimal;
   imagenUrl: string | null;
   imagenPublicId: string | null;
+  imagenesUrl: string[];
+  imagenesPublicId: string[];
   stock: number;
 };
 
-function parseProductImage(formData: FormData): { data?: { imagenUrl: string | null; imagenPublicId: string | null }; error?: string } {
-  const imagenUrl = String(formData.get("imagenUrl") ?? "").trim();
-  const imagenPublicId = String(formData.get("imagenPublicId") ?? "").trim();
-  if (!imagenUrl && !imagenPublicId) return { data: { imagenUrl: null, imagenPublicId: null } };
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  if (!cloudName || !imagenUrl || !imagenPublicId) return { error: "La imagen no tiene datos válidos de Cloudinary." };
+function parseProductImages(formData: FormData): { data?: Pick<ProductInput, "imagenUrl" | "imagenPublicId" | "imagenesUrl" | "imagenesPublicId">; error?: string } {
+  const legacyUrl = String(formData.get("imagenUrl") ?? "").trim();
+  const legacyId = String(formData.get("imagenPublicId") ?? "").trim();
+  let imagenesUrl: unknown;
+  let imagenesPublicId: unknown;
   try {
-    const parsedUrl = new URL(imagenUrl);
-    if (parsedUrl.protocol !== "https:" || parsedUrl.hostname !== "res.cloudinary.com" || !parsedUrl.pathname.startsWith(`/${cloudName}/image/upload/`)) {
-      return { error: "La URL de la imagen no pertenece a Cloudinary." };
-    }
+    imagenesUrl = JSON.parse(String(formData.get("imagenesUrl") ?? "[]"));
+    imagenesPublicId = JSON.parse(String(formData.get("imagenesPublicId") ?? "[]"));
   } catch {
-    return { error: "La URL de la imagen no es válida." };
+    return { error: "La lista de imágenes no tiene un formato válido." };
   }
-  if (!imagenPublicId.startsWith("muebleria/productos/")) {
-    return { error: "La imagen no pertenece a la carpeta de productos de Cloudinary." };
+  const urls = Array.isArray(imagenesUrl) ? imagenesUrl.map((value) => String(value).trim()).filter(Boolean) : [];
+  const publicIds = Array.isArray(imagenesPublicId) ? imagenesPublicId.map((value) => String(value).trim()).filter(Boolean) : [];
+  if (!urls.length && legacyUrl) urls.push(legacyUrl);
+  if (!publicIds.length && legacyId) publicIds.push(legacyId);
+  if (urls.length > 20 || publicIds.length > 20 || urls.length !== publicIds.length) return { error: "Registra hasta 20 imágenes válidas para el producto." };
+  if (!urls.length) return { data: { imagenUrl: null, imagenPublicId: null, imagenesUrl: [], imagenesPublicId: [] } };
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  if (!cloudName) return { error: "La imagen no tiene datos válidos de Cloudinary." };
+  for (const [index, imagenUrl] of urls.entries()) {
+    try {
+      const parsedUrl = new URL(imagenUrl);
+      if (parsedUrl.protocol !== "https:" || parsedUrl.hostname !== "res.cloudinary.com" || !parsedUrl.pathname.startsWith(`/${cloudName}/image/upload/`)) {
+        return { error: "Una de las imágenes no pertenece a Cloudinary." };
+      }
+    } catch {
+      return { error: "Una de las URL de imagen no es válida." };
+    }
+    if (!publicIds[index]?.startsWith("muebleria/productos/")) return { error: "Una de las imágenes no pertenece a la carpeta de productos de Cloudinary." };
   }
-  return { data: { imagenUrl, imagenPublicId } };
+  return { data: { imagenUrl: urls[0], imagenPublicId: publicIds[0], imagenesUrl: urls, imagenesPublicId: publicIds } };
 }
 
 function parseDecimal(
@@ -121,15 +136,12 @@ function parseProductInput(formData: FormData, codeOverride?: string): { data?: 
       precio: price.value as Prisma.Decimal,
       imagenUrl: null,
       imagenPublicId: null,
+      imagenesUrl: [],
+      imagenesPublicId: [],
       stock: Number(rawStock),
     },
     colors,
   };
-}
-
-async function canManageProducts() {
-  const session = await auth();
-  return session?.user && ["ADMINISTRADOR", "VENDEDOR"].includes(session.user.role);
 }
 
 async function isProductAdministrator() {
@@ -145,8 +157,8 @@ export async function createProductAction(
   _previousState: ProductFormState,
   formData: FormData,
 ): Promise<ProductFormState> {
-  if (!(await canManageProducts())) {
-    return { status: "error", message: "Inicia sesión con una cuenta autorizada para registrar productos." };
+  if (!(await isProductAdministrator())) {
+    return { status: "error", message: "Solo el administrador puede registrar productos." };
   }
 
   // The displayed suggestion is only a convenience. Allocate again on the
@@ -158,7 +170,7 @@ export async function createProductAction(
   if (!(await prisma.categoriaProducto.findUnique({ where: { id: parsed.data.categoriaId }, select: { id: true } }))) {
     return { status: "error", message: "Selecciona una categoría válida." };
   }
-  const image = parseProductImage(formData);
+  const image = parseProductImages(formData);
   if (!image.data) return { status: "error", message: image.error ?? "Revisa la imagen seleccionada." };
 
   let codigo = "";
@@ -208,7 +220,7 @@ export async function updateProductAction(
   if (!(await prisma.categoriaProducto.findUnique({ where: { id: parsed.data.categoriaId }, select: { id: true } }))) {
     return { status: "error", message: "Selecciona una categoría válida." };
   }
-  const image = parseProductImage(formData);
+  const image = parseProductImages(formData);
   if (!image.data) return { status: "error", message: image.error ?? "Revisa la imagen seleccionada." };
   const input = parsed.data;
   const colors = parsed.colors;
