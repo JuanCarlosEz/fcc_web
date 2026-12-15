@@ -200,7 +200,20 @@ export async function convertCotizacionAction(cotizacionId: string, tipoComproba
         if (!quote.especificaciones || !quote.fechaEntrega) throw new QuoteError("La cotización a medida no tiene los datos necesarios para crear el pedido.");
         const orderCode = generateShortInternalCode("PED");
         const advance = money(quote.total.div(2));
-        const order = await tx.pedido.create({ data: { codigo: orderCode, clienteId: quote.clienteId, vendedorId: session.user.id, tipoMueble: quote.detalles[0]?.nombreProducto ?? "Mueble a medida", especificaciones: quote.especificaciones, precioAcordado: quote.total, anticipo: advance, saldoPendiente: quote.total.minus(advance), fechaEntrega: quote.fechaEntrega, cotizacionId: quote.id }, select: { id: true } });
+        const quotedFurniture = quote.detalles.length ? quote.detalles : [{ nombreProducto: "Mueble a medida", total: quote.total, cantidad: 1 }];
+        const order = await tx.pedido.create({ data: {
+          codigo: orderCode,
+          clienteId: quote.clienteId,
+          vendedorId: session.user.id,
+          tipoMueble: quotedFurniture.length === 2 ? `${quotedFurniture[0].nombreProducto} y ${quotedFurniture[1].nombreProducto}`.slice(0, 120) : `${quotedFurniture[0].nombreProducto} y ${quotedFurniture.length - 1} muebles más`.slice(0, 120),
+          especificaciones: quote.especificaciones,
+          precioAcordado: quote.total,
+          anticipo: advance,
+          saldoPendiente: quote.total.minus(advance),
+          fechaEntrega: quote.fechaEntrega,
+          cotizacionId: quote.id,
+          muebles: { create: quotedFurniture.map((item) => ({ nombre: item.nombreProducto, especificaciones: quote.especificaciones!, precioAcordado: item.total })) },
+        }, select: { id: true } });
         await tx.cotizacion.update({ where: { id: quote.id }, data: { estado: EstadoCotizacion.CONVERTIDA } });
         return { destino: "pedido" as const, id: order.id };
       }

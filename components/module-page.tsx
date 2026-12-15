@@ -26,6 +26,7 @@ type ModulePageProps = {
   activeHref: string;
   subtitle?: string;
   adminOnly?: boolean;
+  hidePageHeading?: boolean;
   children?: ReactNode;
   toolbar?: ReactNode;
 };
@@ -43,6 +44,7 @@ async function ModulePageContent({
   activeHref,
   subtitle = "La ruta está protegida por sesión y rol. El contenido del módulo se implementará después.",
   adminOnly = false,
+  hidePageHeading = false,
   children,
   toolbar,
 }: ModulePageProps) {
@@ -63,12 +65,14 @@ async function ModulePageContent({
   return (
     <ModuleLayoutShell title={title} role={isAdmin ? "Administrador" : "Vendedor"} profileName={profileName} initials={initials || "U"} stockAlerts={stockAlerts.slice(0, 5).map((product) => ({ id: product.id, nombre: product.nombre, stock: product.stock, stockMinimo: product.stockMinimo }))} stockAlertCount={stockAlerts.length} content={
       <section className={`mx-auto w-[calc(100%-2rem)] max-w-7xl py-8 sm:w-[calc(100%-3rem)] sm:py-10 lg:py-12`}>
-        <p className="mb-2 text-[10px] font-bold tracking-[.16em] text-muted">MÓDULO</p>
-        <div className="module-title-row flex flex-wrap items-center justify-between gap-4">
-          <h1 className="m-0 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{title}</h1>
-          {toolbar}
-        </div>
-        <p className="dashboard-subtitle mb-7 mt-2 max-w-3xl text-sm leading-6 text-muted">{subtitle}</p>
+        {!hidePageHeading && <>
+          <p className="mb-2 text-[10px] font-bold tracking-[.16em] text-muted">MÓDULO</p>
+          <div className="module-title-row flex flex-wrap items-center justify-between gap-4">
+            <h1 className="m-0 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{title}</h1>
+            {toolbar}
+          </div>
+          <p className="dashboard-subtitle mb-7 mt-2 max-w-3xl text-sm leading-6 text-muted">{subtitle}</p>
+        </>}
         {children ?? (
           <article className="flex items-center gap-4 rounded-xl border border-stone-200 bg-ivory p-5 shadow-sm">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-oak/30 font-serif text-lg text-walnut" aria-hidden="true">{title.slice(0, 1)}</span>

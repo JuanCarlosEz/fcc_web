@@ -11,17 +11,37 @@ export type PedidoActionResult = { ok: boolean; message: string; ventaId?: strin
 
 const money = (value: Prisma.Decimal) => value.toDecimalPlaces(2);
 
-function parseReferenceImage(formData: FormData): { url: string | null; publicId: string | null } | null {
-  const url = String(formData.get("imagenReferenciaUrl") ?? "").trim();
-  const publicId = String(formData.get("imagenReferenciaId") ?? "").trim();
-  if (!url && !publicId) return { url: null, publicId: null };
+type PedidoFurnitureInput = { nombre: string; especificaciones: string; precio: Prisma.Decimal; imagenUrl: string | null; imagenId: string | null };
+
+function parseFurniture(formData: FormData): { data?: PedidoFurnitureInput[]; error?: string } {
+  let raw: unknown;
+  try { raw = JSON.parse(String(formData.get("muebles") ?? "[]")); }
+  catch { return { error: "La lista de muebles no tiene un formato válido." }; }
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 20) return { error: "El pedido debe incluir entre 1 y 20 muebles." };
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  if (!url || !publicId || !cloudName || !publicId.startsWith("muebleria/pedidos/")) return null;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com" || !parsed.pathname.startsWith(`/${cloudName}/image/upload/`)) return null;
-  } catch { return null; }
-  return { url, publicId };
+  const data: PedidoFurnitureInput[] = [];
+  for (const [index, value] of raw.entries()) {
+    if (!value || typeof value !== "object") return { error: `Revisa los datos del mueble ${index + 1}.` };
+    const item = value as Record<string, unknown>;
+    const nombre = String(item.nombre ?? "").trim();
+    const especificaciones = String(item.especificaciones ?? "").trim();
+    const precioRaw = String(item.precio ?? "").trim();
+    const imagenUrl = String(item.imagenUrl ?? "").trim();
+    const imagenId = String(item.imagenId ?? "").trim();
+    if (nombre.length < 2 || nombre.length > 120) return { error: `El nombre del mueble ${index + 1} debe tener entre 2 y 120 caracteres.` };
+    if (especificaciones.length < 2 || especificaciones.length > 5000) return { error: `Las especificaciones del mueble ${index + 1} deben tener entre 2 y 5000 caracteres.` };
+    if (!/^\d{1,10}(\.\d{1,2})?$/.test(precioRaw) || Number(precioRaw) <= 0) return { error: `El precio del mueble ${index + 1} debe ser mayor que cero y tener hasta dos decimales.` };
+    if (Boolean(imagenUrl) !== Boolean(imagenId)) return { error: `La imagen del mueble ${index + 1} está incompleta.` };
+    if (imagenUrl) {
+      if (!cloudName || !imagenId.startsWith("muebleria/pedidos/")) return { error: `La imagen del mueble ${index + 1} no tiene datos válidos de Cloudinary.` };
+      try {
+        const parsed = new URL(imagenUrl);
+        if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com" || !parsed.pathname.startsWith(`/${cloudName}/image/upload/`)) return { error: `La imagen del mueble ${index + 1} no pertenece a Cloudinary.` };
+      } catch { return { error: `La URL de imagen del mueble ${index + 1} no es válida.` }; }
+    }
+    data.push({ nombre, especificaciones, precio: new Prisma.Decimal(precioRaw), imagenUrl: imagenUrl || null, imagenId: imagenId || null });
+  }
+  return { data };
 }
 
 export async function createPedidoAction(_previous: PedidoFormState, formData: FormData): Promise<PedidoFormState> {
@@ -31,23 +51,17 @@ export async function createPedidoAction(_previous: PedidoFormState, formData: F
   }
 
   const clienteId = String(formData.get("clienteId") ?? "").trim();
-  const tipoMueble = String(formData.get("tipoMueble") ?? "").trim();
-  const especificaciones = String(formData.get("especificaciones") ?? "").trim();
-  const precioRaw = String(formData.get("precioAcordado") ?? "").trim();
   const fechaRaw = String(formData.get("fechaEntrega") ?? "").trim();
   if (!clienteId) return { status: "error", message: "Selecciona un cliente registrado." };
-  if (tipoMueble.length < 2 || tipoMueble.length > 120) return { status: "error", message: "El tipo de mueble debe tener entre 2 y 120 caracteres." };
-  if (especificaciones.length < 2 || especificaciones.length > 5000) return { status: "error", message: "Ingresa las especificaciones solicitadas (máximo 5000 caracteres)." };
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(precioRaw) || Number(precioRaw) <= 0) return { status: "error", message: "El precio acordado debe ser mayor que cero y tener hasta dos decimales." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaRaw) || Number.isNaN(new Date(`${fechaRaw}T00:00:00.000Z`).getTime())) {
+  const furniture = parseFurniture(formData);
+  if (!furniture.data) return { status: "error", message: furniture.error ?? "Revisa los muebles ingresados." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaRaw) || Number.isNaN(new Date(`${fechaRaw}T00:00:00.000Z`).getTime()) || new Date(`${fechaRaw}T00:00:00.000Z`).toISOString().slice(0, 10) !== fechaRaw) {
     return { status: "error", message: "Selecciona una fecha de entrega válida." };
   }
   const clientExists = await prisma.cliente.findUnique({ where: { id: clienteId }, select: { id: true } });
   if (!clientExists) return { status: "error", message: "El cliente seleccionado ya no existe." };
-  const image = parseReferenceImage(formData);
-  if (!image) return { status: "error", message: "La imagen de referencia no tiene datos válidos de Cloudinary." };
-
-  const precioAcordado = new Prisma.Decimal(precioRaw);
+  const precioAcordado = furniture.data.reduce((sum, item) => sum.plus(item.precio), new Prisma.Decimal(0));
+  if (precioAcordado.greaterThan("9999999999.99")) return { status: "error", message: "El total de los muebles no puede superar S/ 9,999,999,999.99." };
   const anticipo = money(precioAcordado.div(2));
   const saldoPendiente = precioAcordado.minus(anticipo);
   const fechaEntrega = new Date(`${fechaRaw}T00:00:00.000Z`);
@@ -58,14 +72,15 @@ export async function createPedidoAction(_previous: PedidoFormState, formData: F
         codigo,
         clienteId,
         vendedorId: session.user.id,
-        tipoMueble,
-        especificaciones,
-        imagenReferenciaUrl: image.url,
-        imagenReferenciaId: image.publicId,
+        tipoMueble: furniture.data.length === 1 ? furniture.data[0].nombre : furniture.data.length === 2 ? `${furniture.data[0].nombre} y ${furniture.data[1].nombre}`.slice(0, 120) : `${furniture.data[0].nombre} y ${furniture.data.length - 1} muebles más`.slice(0, 120),
+        especificaciones: furniture.data[0].especificaciones,
+        imagenReferenciaUrl: furniture.data[0].imagenUrl,
+        imagenReferenciaId: furniture.data[0].imagenId,
         precioAcordado,
         anticipo,
         saldoPendiente,
         fechaEntrega,
+        muebles: { create: furniture.data.map((item) => ({ nombre: item.nombre, especificaciones: item.especificaciones, imagenReferenciaUrl: item.imagenUrl, imagenReferenciaId: item.imagenId, precioAcordado: item.precio })) },
       },
       select: { id: true, codigo: true },
     });
@@ -109,7 +124,7 @@ export async function deliverPedidoAction(pedidoId: string, tipoRaw: string): Pr
     const sale = await prisma.$transaction(async (tx) => {
       const pedido = await tx.pedido.findUnique({
         where: { id: pedidoId },
-        include: { cliente: { select: { id: true, tipoDocumento: true, numeroDocumento: true } } },
+        include: { cliente: { select: { id: true, tipoDocumento: true, numeroDocumento: true } }, muebles: { select: { nombre: true, precioAcordado: true } } },
       });
       if (!pedido) throw new Error("No se encontró el pedido.");
       if (pedido.estado !== EstadoPedido.LISTO_PARA_ENTREGA) throw new Error("El pedido debe estar listo para entrega antes de finalizarlo.");
@@ -118,7 +133,12 @@ export async function deliverPedidoAction(pedidoId: string, tipoRaw: string): Pr
       }
 
       const total = pedido.precioAcordado;
-      const subtotal = money(total.div(1.18));
+      const furnitureLines = pedido.muebles.length ? pedido.muebles : [{ nombre: pedido.tipoMueble, precioAcordado: total }];
+      const lineDetails = furnitureLines.map((item, index) => {
+        const lineSubtotal = money(item.precioAcordado.div(1.18));
+        return { productoId: null, codigoProducto: `${pedido.codigo}-${index + 1}`, nombreProducto: item.nombre, cantidad: 1, precioUnitario: item.precioAcordado, subtotal: lineSubtotal, descuento: new Prisma.Decimal(0), impuesto: item.precioAcordado.minus(lineSubtotal), total: item.precioAcordado };
+      });
+      const subtotal = lineDetails.reduce((sum, item) => sum.plus(item.subtotal), new Prisma.Decimal(0));
       const impuesto = total.minus(subtotal);
       const venta = await tx.venta.create({
         data: {
@@ -135,17 +155,7 @@ export async function deliverPedidoAction(pedidoId: string, tipoRaw: string): Pr
           total,
           anticipoAplicado: pedido.anticipo,
           saldoCobrado: pedido.saldoPendiente,
-          detalles: { create: [{
-            productoId: null,
-            codigoProducto: pedido.codigo,
-            nombreProducto: pedido.tipoMueble,
-            cantidad: 1,
-            precioUnitario: total,
-            subtotal,
-            descuento: new Prisma.Decimal(0),
-            impuesto,
-            total,
-          }] },
+          detalles: { create: lineDetails },
         },
         select: { id: true },
       });

@@ -17,6 +17,7 @@ type PedidoRow = {
   proveedorId: string | null;
   especificaciones: string;
   imagenReferenciaUrl: string | null;
+  muebles: { id: string; nombre: string; especificaciones: string; imagenReferenciaUrl: string | null; precioAcordado: string }[];
   cliente: { nombreRazonSocial: string; tipoDocumento: string; numeroDocumento: string; telefono: string };
   vendedor: string;
   proveedor: { id: string; nombreRazonSocial: string; telefono: string; personaContacto: string | null } | null;

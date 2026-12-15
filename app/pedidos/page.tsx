@@ -36,6 +36,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
     ...(search ? { OR: [
       { cliente: { is: { nombreRazonSocial: { contains: search, mode: "insensitive" } } } },
       { tipoMueble: { contains: search, mode: "insensitive" } },
+      { muebles: { some: { nombre: { contains: search, mode: "insensitive" } } } },
     ] } : {}),
     ...(estado ? { estado: estado as EstadoPedido } : {}),
     ...(entregaDesde || entregaHasta ? { fechaEntrega: {
@@ -54,6 +55,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
         tipoMueble: true,
         especificaciones: true,
         imagenReferenciaUrl: true,
+        muebles: { select: { id: true, nombre: true, especificaciones: true, imagenReferenciaUrl: true, precioAcordado: true } },
         estado: true,
         precioAcordado: true,
         anticipo: true,
@@ -87,6 +89,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
     >
       <PedidosTable filters={{ buscar: search, estado, entregaDesde, entregaHasta }} proveedores={proveedores} orders={orders.map((order) => ({
         ...order,
+        muebles: order.muebles.map((item) => ({ ...item, precioAcordado: item.precioAcordado.toFixed(2) })),
         precioAcordado: order.precioAcordado.toFixed(2),
         anticipo: order.anticipo.toFixed(2),
         saldoPendiente: order.saldoPendiente.toFixed(2),
