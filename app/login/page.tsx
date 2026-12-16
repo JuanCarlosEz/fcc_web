@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast-provider";
@@ -8,7 +8,16 @@ import { useToast } from "@/components/toast-provider";
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [disabledMessage, setDisabledMessage] = useState(false);
   const pushToast = useToast();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reason") === "disabled") {
+      setDisabledMessage(true);
+      window.history.replaceState(null, "", "/login");
+    }
+  }, []);
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
@@ -20,6 +29,11 @@ export default function LoginPage() {
     setLoading(false);
 
     if (result?.error) {
+      if (result.code === "user-disabled") {
+        setDisabledMessage(true);
+        return;
+      }
+      setDisabledMessage(false);
       pushToast("error", "Correo o contraseña incorrectos.");
       return;
     }
@@ -35,6 +49,12 @@ export default function LoginPage() {
         <p className="eyebrow mb-2 mt-6 text-[10px] font-bold tracking-[.16em] text-sage">MUEBLERÍA · SISTEMA DE GESTIÓN</p>
         <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl" id="login-title">Bienvenido de nuevo</h1>
         <p className="login-copy mb-7 mt-2 text-sm text-muted">Ingresa con tu cuenta para continuar.</p>
+
+        {disabledMessage && (
+          <p className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-800" role="alert">
+            Usuario desactivado. Comunícate con tu administrador.
+          </p>
+        )}
 
         <form action={handleSubmit} className="login-form grid gap-2.5">
           <label className="mt-2 text-sm font-medium text-stone-700" htmlFor="email">Correo electrónico</label>

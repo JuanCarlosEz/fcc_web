@@ -9,6 +9,7 @@ declare module "next-auth" {
     user: {
       id: string;
       role: Rol;
+      accountDisabled: boolean;
     } & NonNullable<DefaultSession["user"]>;
   }
 }
@@ -17,6 +18,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     userId?: string;
     role?: Rol;
+    accountDisabled?: boolean;
   }
 }
 

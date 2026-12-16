@@ -47,6 +47,7 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
       ? `Faltan ${documentLimits.min - documentNumber.length} dígitos para el mínimo de ${documentLimits.min}.`
       : `El máximo permitido es ${documentLimits.max} dígitos.`;
   const phoneIsValid = /^\d{9}$/.test(phoneNumber);
+  const progress = Math.round(([nameIsValid, documentIsValid, phoneIsValid].filter(Boolean).length / 3) * 100);
 
   useEffect(() => {
     if (state.status !== "success" || !onSuccess || successHandled.current) return;
@@ -56,6 +57,9 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
 
   return (
     <section className="client-form-card overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm" aria-labelledby="client-form-title">
+      <div className="h-1.5 w-full bg-stone-100" role="progressbar" aria-label="Campos obligatorios completados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+        <div className="h-full rounded-r-full bg-sage transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${progress}%` }} />
+      </div>
       <div className="client-form-heading flex items-center justify-between border-b border-stone-200 px-5 py-4 sm:px-6">
         <div>
           <h2 className="text-base font-semibold text-ink" id="client-form-title">{isEditing ? "Datos del cliente" : "Datos del nuevo cliente"}</h2>
