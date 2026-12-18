@@ -2,31 +2,44 @@
 @import "tailwindcss";
 
 @theme {
-  --color-walnut: #422a18;
-  --color-oak: #d8c3a3;
-  --color-fresno: #f4f6f3;
-  --color-ivory: #fffefa;
-  --color-ink: #27302a;
-  --color-muted: #707b72;
-  --color-sage: #597261;
-  --color-mahogany: #6d382d;
+  --color-walnut: #5b4128;
+  --color-oak: #c8a272;
+  --color-fresno: #f4efe6;
+  --color-ivory: #fffdf8;
+  --color-ink: #1c2428;
+  --color-muted: #667073;
+  --color-sage: #1f4e5f;
+  --color-sage-dark: #173d4b;
+  --color-olive: #6b7a3a;
+  --color-brass: #a8763e;
+  --color-line: #e4ddcc;
+  --color-mahogany: #8a3b2c;
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgba(28,36,40,.05), 0 6px 20px rgba(28,36,40,.06);
 }
 
 @layer legacy {
-:root {
-  color-scheme: light;
-  --ink: #27302a;
-  --muted: #707b72;
-  --green: #597261;
-  --green-dark: #425a49;
-  --line: #e1e6e0;
-  --paper: #f4f6f3;
-  --walnut: #3b2b22;
-  --walnut-soft: #574336;
-  --oak: #d8c3a3;
-  --ivory: #fffefa;
-  --toast-shadow: 0 18px 50px rgba(37, 48, 41, .14);
-}
+  :root {
+    color-scheme: light;
+    --ink: var(--color-ink);
+    --muted: var(--color-muted);
+    --green: var(--color-sage);
+    --green-dark: var(--color-sage-dark);
+    --line: var(--color-line);
+    --paper: var(--color-fresno);
+    --walnut: var(--color-walnut);
+    --walnut-soft: #7a5c3d;
+    --oak: var(--color-oak);
+    --ivory: var(--color-ivory);
+    --brass: var(--color-brass);
+    --olive: var(--color-olive);
+    --radius-card: 14px;
+    --radius-control: 9px;
+    --shadow-card: 0 1px 2px rgba(28,36,40,.05), 0 6px 20px rgba(28,36,40,.06);
+    --shadow-pop: 0 18px 50px rgba(28,36,40,.2);
+    --toast-shadow: 0 18px 50px rgba(28,36,40,.18);
+  }
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
@@ -1111,4 +1124,89 @@ body { background: var(--paper); color: var(--ink); font-family: Inter, ui-sans-
 .stagger > :nth-child(3) { animation-delay: 90ms; }
 .stagger > :nth-child(4) { animation-delay: 135ms; }
 .stagger > :nth-child(5) { animation-delay: 180ms; }
+/* ============ Sistema de diseño v2 · Mueblería ============ */
+body { font-family: var(--font-sans, Inter, system-ui, sans-serif); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font-family: inherit; }
+button:not(:disabled):hover, [role="button"]:hover, .add-user-button:hover, .client-edit-button:hover { transform: none; box-shadow: none; }
+button:not(:disabled):active, [role="button"]:active, .add-user-button:active, .client-edit-button:active { transform: scale(.985); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+:is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { outline: 0; border-color: var(--green); box-shadow: 0 0 0 3px rgba(78,106,86,.15); }
+
+/* 1 · Una sola tipografía y escala */
+.login-card h1, .dashboard-content h1, .brand-mark, .dashboard-brand, .role-icon, .role-card h2, .quote-document-brand, .advance-receipt-brand,
+.user-form-heading h2, .sale-form-heading h2, .supplier-heading h2, .inventory-heading h2, .quote-form-heading h2, .quote-workflow-panel h2,
+.report-heading h2, .cash-section-heading h2, .pedido-form-header h2, .pedido-workflow-actions h2, .pedido-advance-panel h2, .pedido-detail-header h2,
+.action-dialog-header h2, .confirm-dialog-content h2 { font-family: inherit; }
+.role-card h2, .user-form-heading h2, .sale-form-heading h2, .supplier-heading h2, .inventory-heading h2, .quote-form-heading h2, .quote-workflow-panel h2,
+.report-heading h2, .cash-section-heading h2, .pedido-form-header h2, .pedido-workflow-actions h2, .pedido-advance-panel h2, .pedido-detail-header h2,
+.confirm-dialog-content h2 { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+.action-dialog-header h2 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.login-card h1 { font-size: 28px; font-weight: 650; letter-spacing: -.03em; }
+
+/* 2 · Contenedores: un solo tipo de tarjeta */
+.users-table-wrap, .products-table-wrap, .sales-table-wrap, .pedidos-table-wrap, .quotes-table-wrap,
+.user-form-card, .sale-form-card, .quote-form-card, .pedido-form-card, .pedido-detail-card, .pedido-workflow-actions, .pedido-advance-panel,
+.supplier-form-card, .supplier-list-section, .inventory-panel, .cash-panel, .report-panel, .quote-workflow-panel,
+.overview-chart-card, .overview-recent-card, .overview-quick-actions, .overview-metric, .role-card, .module-placeholder,
+.user-filters, .sales-filters, .report-filters, .quote-filters { border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--ivory); box-shadow: var(--shadow-card); }
+.supplier-table-wrap, .inventory-table-wrap, .cash-table-wrap, .report-table-wrap { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.sale-form-heading, .quote-form-heading, .user-form-heading, .pedido-form-header, .supplier-heading, .inventory-heading, .cash-section-heading, .report-heading, .action-dialog-header { border-bottom-color: var(--line); }
+
+/* 3 · Tablas */
+.users-table th, .products-table th, .sales-table th, .pedidos-table th, .quotes-table th, .supplier-table th, .inventory-table th, .cash-table th, .report-table th {
+  padding: 12px 16px; border-bottom: 1px solid var(--line); background: #f8f5ef; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.users-table td, .products-table td, .sales-table td, .pedidos-table td, .quotes-table td, .supplier-table td, .inventory-table td, .cash-table td, .report-table td {
+  padding: 14px 16px; border-bottom: 1px solid #f0ebe1; color: #4a443c; font-size: 13px; }
+.users-table tbody tr:hover, .products-table tbody tr:hover, .sales-table tbody tr:hover, .pedidos-table tbody tr:hover, .quotes-table tbody tr:hover, .inventory-table tbody tr:hover, .supplier-table tbody tr:hover { background: #faf7f1; }
+.product-code, .sales-code, .pedidos-code { background: #f3eee4; color: #6a5a45; font-size: 11px; }
+
+/* 4 · Formularios */
+.field-group label, .user-filter label, .sales-filters > label, .report-filters label, .cash-filters label, .cash-expense-form label, .quote-form label, .quote-filters label,
+.quote-line label, .supplier-form > label, .inventory-restock-form > label, .pedido-form label, .login-form label { color: #5a5348; font-size: 12px; font-weight: 600; }
+.login-form input, .field-group input:not([type="checkbox"]):not([type="radio"]), .field-group select, .user-filter input, .user-filter select, .sales-filters input,
+.report-filters input, .report-filters select, .cash-filters input, .cash-filters select, .cash-expense-form input, .cash-expense-form select, .quote-form input, .quote-form select,
+.quote-filters input, .quote-filters select, .quote-line input, .quote-line select, .supplier-form input:not([type="checkbox"]), .inventory-restock-form input, .inventory-restock-form select,
+.pedido-form input, .pedido-form select, .pedidos-filters select, .sale-form select, .sale-line-quantity input, .sale-calculation-grid input, .sale-line-color select {
+  height: 40px; min-height: 40px; padding: 0 12px; border: 1px solid #ddd6c9; border-radius: var(--radius-control); background: #fff; color: var(--ink); font-size: 13px; }
+.field-group textarea, .quote-form textarea, .pedido-form textarea { height: auto; min-height: 84px; padding: 10px 12px; border: 1px solid #ddd6c9; border-radius: var(--radius-control); background: #fff; font-size: 13px; }
+.field-group input[type="file"] { height: auto; padding: 8px; }
+.login-form input { height: 44px; }
+
+/* 5 · Botones */
+.primary-button, .add-user-button, .sales-filter-actions button, .cash-filter-button, .report-filters button, .quote-filters button, .inventory-control-toggle {
+  height: auto; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-control); background: var(--green); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 1px 2px rgba(43,31,22,.14); }
+.primary-button:hover:not(:disabled), .add-user-button:hover, .sales-filter-actions button:hover, .cash-filter-button:hover, .report-filters button:hover, .quote-filters button:hover { background: var(--green-dark); }
+.client-edit-button, .signout-button, .quote-add-line, .sale-add-line-button, .receipt-actions button, .report-export-actions button, .quote-print-button, .advance-receipt-actions button,
+.inventory-panel-toggle, .transaction-form-cancel, .user-status-button.activate { min-height: 36px; border: 1px solid #ddd6c9; border-radius: var(--radius-control); background: #fff; color: #4a443c; font-size: 12px; font-weight: 600; }
+.client-edit-button:hover, .quote-add-line:hover, .sale-add-line-button:hover, .report-export-actions button:hover { background: #f8f5ef; }
+.client-delete-button, .sale-remove-line-button, .quote-remove-line, .user-status-button.deactivate { min-height: 36px; border: 1px solid #ecd6d1; border-radius: var(--radius-control); background: #fbf1ee; color: #9a4538; font-size: 12px; font-weight: 600; }
+
+/* 6 · Etiquetas de estado */
+.pedido-status.pendiente, .quote-status.aceptada { background: #f6ead3; color: #85591c; }
+.pedido-status.en_elaboracion, .quote-status.elaborada { background: #dfecf0; color: #1f4e5f; }
+.pedido-status.listo_para_entrega, .quote-status.convertida { background: #e8eed6; color: #4f5c24; }
+.pedido-status.entregado { background: #ebe8e0; color: #4f5a60; }
+.user-role-badge.admin { background: #dfecf0; color: #1f4e5f; }
+.user-role-badge.seller { background: #e8eed6; color: #4f5c24; }
+
+/* 7 · Modales y avisos */
+.action-dialog, .confirm-dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--ivory); box-shadow: var(--shadow-pop); }
+.action-dialog-backdrop, .confirm-dialog-backdrop { background: rgba(33,24,17,.5); }
+.action-dialog-header { background: var(--ivory); }
+.toast { border-radius: 12px; background: var(--ivory); }
+.toast p, .confirm-dialog-content p { font-size: 13px; }
+
+/* 8 · Inicio (métricas) */
+.overview-metric-icon { border-radius: 11px; background: #edf1ec; color: var(--green); }
+.overview-metric-revenue .overview-metric-icon { background: #f4ebdb; color: var(--brass); }
+.overview-metric strong { font-weight: 650; }
+.overview-chart rect { fill: #86a08c; }
+.overview-chart g:last-child rect { fill: var(--brass); }
+
+/* 9 · Móvil */
+@media (max-width: 760px) {
+  .users-table-wrap, .products-table-wrap, .sales-table-wrap, .pedidos-table-wrap, .quotes-table-wrap { border: 0; background: transparent; box-shadow: none; }
+  .users-table td::before, .products-table td::before, .sales-table td::before, .pedidos-table td::before, .quotes-table td::before,
+  .supplier-table td::before, .inventory-table td::before, .cash-table td::before, .report-table td::before { font-size: 10px; }
+}
 }

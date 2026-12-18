@@ -2,50 +2,97 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { ChevronRight, ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react";
 import { StockAlertBell, type StockAlertItem } from "@/components/stock-alert-bell";
 
 export function ModuleLayoutShell({ sidebar, title, role, profileName, initials, content, stockAlerts, stockAlertCount }: { sidebar: ReactNode; title: string; role: string; profileName: string; initials: string; content: ReactNode; stockAlerts: StockAlertItem[]; stockAlertCount: number }) {
-  const [sidebarVisible, setSidebarVisible] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const savedPreference = sessionStorage.getItem("muebleria:sidebar-hidden");
-    if (savedPreference !== null) {
-      setSidebarVisible(savedPreference !== "true");
-    } else if (window.matchMedia("(max-width: 760px)").matches) {
-      sessionStorage.setItem("muebleria:sidebar-hidden", "true");
-      setSidebarVisible(false);
-    }
+    if (sessionStorage.getItem("muebleria:sidebar-collapsed") === "true") setCollapsed(true);
   }, []);
 
-  function hideSidebar() {
-    sessionStorage.setItem("muebleria:sidebar-hidden", "true");
-    setSidebarVisible(false);
-  }
-
-  function showSidebar() {
-    sessionStorage.removeItem("muebleria:sidebar-hidden");
-    setSidebarVisible(true);
+  function toggleCollapsed() {
+    setCollapsed((value) => {
+      const next = !value;
+      if (next) sessionStorage.setItem("muebleria:sidebar-collapsed", "true");
+      else sessionStorage.removeItem("muebleria:sidebar-collapsed");
+      return next;
+    });
   }
 
   return (
-    <div className={`module-layout flex min-h-screen bg-fresno text-ink ${sidebarVisible ? "" : "module-sidebar-hidden"}`}>
-      {sidebarVisible && <div className="module-sidebar-region sticky top-0 z-30 h-screen w-60 shrink-0 self-start max-md:fixed max-md:left-0 max-md:top-0 max-md:h-dvh max-md:w-[min(292px,86vw)] max-md:shadow-2xl" onClick={(event) => {
-        const target = event.target;
-        if (target instanceof Element && target.closest("a.module-nav-link") && window.matchMedia("(max-width: 760px)").matches) hideSidebar();
-      }}>
+    <div className="flex min-h-screen gap-3 bg-fresno p-2 text-ink antialiased md:p-3 print:block print:p-0">
+      {/* Escritorio: tarjeta flotante, expandida o contraída */}
+      <div
+        data-collapsed={collapsed}
+        className={`group/side sticky top-3 z-30 h-[calc(100dvh-1.5rem)] shrink-0 self-start transition-[width] duration-200 max-md:hidden print:hidden ${collapsed ? "w-[76px]" : "w-64"}`}
+      >
         {sidebar}
-        <button className="module-sidebar-toggle module-sidebar-toggle-in-menu absolute right-3 top-5 grid size-9 place-items-center rounded-lg border border-white/20 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oak" type="button" aria-label="Ocultar menú de módulos" title="Ocultar menú" aria-expanded="true" onClick={hideSidebar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M15 9l-3 3 3 3" /></svg>
+        <button
+          className={`absolute grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-fresno hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage ${collapsed ? "left-1/2 top-16 -translate-x-1/2" : "right-4 top-[26px]"}`}
+          type="button"
+          aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+          title={collapsed ? "Expandir menú" : "Contraer menú"}
+          aria-expanded={!collapsed}
+          onClick={toggleCollapsed}
+        >
+          {collapsed ? <ChevronsRight className="size-[18px]" strokeWidth={1.75} aria-hidden="true" /> : <ChevronsLeft className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
         </button>
-      </div>}
-      {sidebarVisible && <button className="module-sidebar-scrim fixed inset-0 z-[29] hidden border-0 bg-black/40 backdrop-blur-sm max-md:block" type="button" aria-label="Cerrar menú de módulos" onClick={hideSidebar} />}
-      <main className="module-main min-w-0 flex-1">
-        <header className="module-topbar sticky top-0 z-20 flex h-16 items-center justify-between border-b border-stone-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-10">
-          {!sidebarVisible && <button className="module-sidebar-toggle module-sidebar-toggle-restore mr-3 grid size-9 shrink-0 place-items-center rounded-lg border border-stone-200 bg-white text-sage transition hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" aria-label="Mostrar menú de módulos" title="Mostrar menú" aria-expanded="false" onClick={showSidebar}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M15 9l3 3-3 3" /></svg>
-          </button>}
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-ink sm:text-base">{title}</span>
-          <div className="module-topbar-actions flex shrink-0 items-center gap-3"><StockAlertBell alerts={stockAlerts} count={stockAlertCount} /><div className="module-profile flex items-center" aria-label={`Perfil de ${profileName}, ${role}`}><span className="module-avatar grid size-9 place-items-center rounded-full border border-oak/60 bg-oak/30 text-xs font-bold text-walnut" aria-hidden="true">{initials}</span></div></div>
+      </div>
+
+      {/* Móvil: panel lateral */}
+      {mobileOpen && (
+        <>
+          <button className="fixed inset-0 z-40 border-0 bg-black/40 backdrop-blur-sm md:hidden print:hidden" type="button" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} />
+          <div
+            data-collapsed="false"
+            className="group/side fixed inset-y-0 left-0 z-50 w-[min(300px,88vw)] p-2 md:hidden print:hidden"
+            onClick={(event) => {
+              const target = event.target;
+              if (target instanceof Element && target.closest("a")) setMobileOpen(false);
+            }}
+          >
+            {sidebar}
+            <button
+              className="absolute right-6 top-[26px] grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-fresno hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
+              type="button"
+              aria-label="Cerrar menú"
+              onClick={() => setMobileOpen(false)}
+            >
+              <X className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      )}
+
+      <main className="min-w-0 flex-1">
+        <header className="sticky top-2 z-20 flex h-16 items-center gap-3 rounded-2xl border border-line/70 bg-ivory/90 px-4 shadow-card backdrop-blur-md sm:px-5 md:top-3 print:hidden">
+          <button
+            className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-ivory text-ink/70 transition-colors hover:bg-fresno hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage md:hidden"
+            type="button"
+            aria-label="Abrir menú"
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <nav className="flex min-w-0 flex-1 items-center gap-1.5 text-sm" aria-label="Ubicación">
+            <span className="hidden text-muted sm:inline">Mueblería</span>
+            <ChevronRight className="hidden size-3.5 text-muted/60 sm:block" strokeWidth={2} aria-hidden="true" />
+            <span className="truncate font-semibold text-ink">{title}</span>
+          </nav>
+          <div className="flex shrink-0 items-center gap-3">
+            <StockAlertBell alerts={stockAlerts} count={stockAlertCount} />
+            <span className="hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
+            <div className="flex items-center gap-2.5" aria-label={`Perfil de ${profileName}, ${role}`}>
+              <span className="grid size-9 place-items-center rounded-full bg-sage text-xs font-semibold text-white" aria-hidden="true">{initials}</span>
+              <div className="hidden min-w-0 leading-tight md:grid">
+                <strong className="max-w-[160px] truncate text-[13px] font-semibold text-ink">{profileName}</strong>
+                <span className="text-xs text-muted">{role}</span>
+              </div>
+            </div>
+          </div>
         </header>
         {content}
       </main>

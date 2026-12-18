@@ -118,11 +118,11 @@ export function ClientCreateDialog({ triggerClass, triggerContent, successRedire
   );
 }
 
-export function ClientEditDialog({ client, triggerClass = "inline-flex min-h-9 items-center justify-center rounded-md border border-stone-300 bg-white px-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50" }: { client: ClientValues; triggerClass?: string }) {
+export function ClientEditDialog({ client, triggerClass = "inline-flex min-h-9 items-center justify-center rounded-lg border border-line bg-ivory px-3 text-sm font-medium text-ink transition hover:bg-fresno", triggerContent = "Editar" }: { client: ClientValues; triggerClass?: string; triggerContent?: ReactNode }) {
   return (
     <ClientFormDialog
       client={client}
-      trigger="Editar"
+      trigger={triggerContent}
       triggerClass={triggerClass}
       eyebrow="Directorio de clientes"
       title="Editar cliente"

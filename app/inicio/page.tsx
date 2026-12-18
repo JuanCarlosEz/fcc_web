@@ -12,6 +12,7 @@ import { prisma } from "@/lib/prisma";
 import { limaToday, money } from "@/lib/caja-period";
 import { getNextProductCode } from "@/lib/product-code";
 import { ModuleIcon, type ModuleIconName } from "@/components/module-icon";
+import { ArrowUpRight, ChevronRight } from "lucide-react";  
 
 export const instant = false;
 
@@ -19,28 +20,28 @@ function KpiCard({
   label, value, hint, tone = "sage", icon,
 }: {
   label: string; value: string; hint?: string;
-  tone?: "sage" | "amber" | "rose" | "ink"; icon: ModuleIconName;
+  tone?: "sage" | "brass" | "mahogany" | "walnut" | "olive"; icon: ModuleIconName;
 }) {
   const tones: Record<string, string> = {
-    sage:  "bg-sage/10 text-sage",
-    amber: "bg-amber-100 text-amber-700",
-    rose:  "bg-rose-100 text-rose-700",
-    ink:   "bg-stone-100 text-ink",
+    sage: "bg-sage/10 text-sage",
+    brass: "bg-brass/10 text-brass",
+    mahogany: "bg-mahogany/10 text-mahogany",
+    walnut: "bg-oak/30 text-walnut",
+    olive: "bg-olive/10 text-olive",
   };
   return (
-    <div className="animate-fade-up flex min-w-0 items-center gap-3 rounded-xl border border-stone-200 bg-white p-3 shadow-sm">
-      <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tones[tone]}`}>
-        <ModuleIcon name={icon} className="size-5" />
-      </span>
+    <div className="animate-fade-up flex min-w-0 items-center justify-between gap-3 rounded-card border border-line bg-ivory px-3.5 py-3 shadow-card">
       <div className="min-w-0">
-        <p className="mb-0 text-[10px] font-bold tracking-widest text-muted uppercase">{label}</p>
-        <p className="mb-0 mt-0.5 truncate text-base font-semibold text-ink tabular-nums">{value}</p>
-        {hint && <p className="mb-0 mt-0.5 truncate text-[10px] text-muted">{hint}</p>}
+        <p className="m-0 text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{label}</p>
+        <p className="m-0 mt-0.5 truncate text-xl font-semibold leading-tight tracking-tight text-ink tabular-nums">{value}</p>
+        {hint && <p className="m-0 truncate text-xs text-muted">{hint}</p>}
       </div>
+      <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tones[tone]}`}>
+        <ModuleIcon name={icon} className="size-[18px]" />
+      </span>
     </div>
   );
 }
-
 export default async function InicioPage() {
   await connection();
   const session = await auth();
@@ -126,12 +127,6 @@ export default async function InicioPage() {
     session.user.email?.split("@")[0] ||
     "equipo";
 
-  const now = new Date();
-  const limaHour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Lima" }).format(now));
-  const greeting = limaHour < 12 ? "Buenos días" : limaHour < 19 ? "Buenas tardes" : "Buenas noches";
-  const fechaLarga = new Intl.DateTimeFormat("es-PE", {
-    weekday: "long", day: "numeric", month: "long", timeZone: "America/Lima",
-  }).format(now);
 
   type QuickLink = {
     label: string; description: string; href: string; icon: ModuleIconName; primary?: boolean;
@@ -152,24 +147,34 @@ export default async function InicioPage() {
       { label: "Ingresar reposición", description: "Actualizar existencias", href: "/inventario#reposicion", icon: "inventory" as const },
     ] : []),
   ];
-
-  const renderQuickLink = (item: QuickLink) => {
+  const btnPrimary = "inline-flex min-h-10 items-center justify-center rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2";
+  const btnGhost = "inline-flex min-h-10 items-center justify-center rounded-[9px] border border-line bg-ivory px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+  const renderQuickLink = (item: QuickLink, variant: "main" | "list") => {
     const cardClass =
-      "quick-card group flex min-h-20 min-w-0 items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none " +
-      (item.primary
-        ? "border-sage/30 bg-gradient-to-br from-white to-sage/5"
-        : "border-stone-200 bg-white");
+      variant === "main"
+        ? "group flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-sage/[.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
+        : "group flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
 
-    const content = (
+    const content = variant === "main" ? (
       <>
-        <span className="quick-icon grid size-10 shrink-0 place-items-center rounded-xl bg-sage/10 text-sage transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3 motion-reduce:transition-none">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sage text-white">
           <ModuleIcon name={item.icon} className="size-5" />
         </span>
-        <span className="grid min-w-0 gap-1">
-          <strong className="text-sm font-semibold text-ink">{item.label}</strong>
-          <small className="text-[11px] leading-4 text-muted">{item.description}</small>
+        <span className="grid min-w-0 flex-1">
+          <strong className="truncate text-sm font-semibold text-ink">{item.label}</strong>
+          <small className="truncate text-xs text-muted">{item.description}</small>
         </span>
-        <span className="quick-arrow ml-auto shrink-0 text-lg text-stone-400 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true">›</span>
+        <ArrowUpRight className="size-4 shrink-0 text-sage/40 transition-colors group-hover:text-sage" strokeWidth={2} aria-hidden="true" />
+      </>
+    ) : (
+      <>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-oak/25 text-walnut">
+          <ModuleIcon name={item.icon} className="size-[18px]" />
+        </span>
+        <span className="grid min-w-0 flex-1">
+          <strong className="truncate text-[13px] font-semibold text-ink">{item.label}</strong>
+          <small className="truncate text-xs text-muted">{item.description}</small>
+        </span>
       </>
     );
 
@@ -197,107 +202,137 @@ export default async function InicioPage() {
     }
   };
 
+  const roleLabel = isAdmin ? "Administrador" : "Vendedor";
+  const quoteStatus: Record<string, string> = { ELABORADA: "Elaborada", ACEPTADA: "Aceptada", CONVERTIDA: "Convertida" };
+
   return (
-    <ModulePage
-      title="Inicio"
-      activeHref="/inicio"
-      hidePageHeading
-    >
-      <div className="grid gap-7">
-        <header className="animate-fade-in flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="m-0 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{greeting}, {displayName}</h1>
-            <p className="mb-0 mt-1 text-sm capitalize text-muted">{fechaLarga}</p>
-          </div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-sage/10 px-3 py-1.5 text-xs font-semibold text-sage" aria-label={`Sesión iniciada como ${isAdmin ? "Administrador" : "Vendedor"}`}>
-            <span className="pulse-soft size-2 rounded-full bg-sage" aria-hidden="true" />
-            {isAdmin ? "Administrador" : "Vendedor"}
-          </span>
-        </header>
+    <ModulePage title="Inicio" activeHref="/inicio" hidePageHeading>
+      <div className="grid gap-4">
+
 
         <section aria-label="Resumen del día" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard
-            icon="sales"
-            label="Ventas hoy"
-            value={String(todaySales._count._all)}
-            hint={isAdmin ? "registradas en el día" : "tuyas hoy"}
-            tone="sage"
-          />
-          <KpiCard
-            icon="quotes"
-            label="Monto hoy"
-            value={money(Number(todaySales._sum.total ?? 0))}
-            hint={isAdmin ? "total facturado hoy" : "facturado por ti hoy"}
-            tone="ink"
-          />
-          <KpiCard
-            icon="clients"
-            label="Clientes"
-            value={String(clients.length)}
-            hint="en el catálogo"
-            tone="amber"
-          />
-          <KpiCard
-            icon="inventory"
-            label="Stock bajo"
-            value={String(lowStockCount)}
-            hint={lowStockCount > 0 ? "productos por reponer" : "todo en orden"}
-            tone={lowStockCount > 0 ? "rose" : "sage"}
-          />
+          <KpiCard icon="sales" label="Ventas hoy" value={String(todaySales._count._all)} hint={isAdmin ? "registradas en el día" : "tuyas hoy"} tone="sage" />
+          <KpiCard icon="cash" label="Monto hoy" value={money(Number(todaySales._sum.total ?? 0))} hint={isAdmin ? "total facturado hoy" : "facturado por ti hoy"} tone="walnut" />
+          <KpiCard icon="clients" label="Clientes" value={String(clients.length)} hint="en el catálogo" tone="brass" />
+          <KpiCard icon="inventory" label="Stock bajo" value={String(lowStockCount)} hint={lowStockCount > 0 ? "productos por reponer" : "todo en orden"} tone={lowStockCount > 0 ? "mahogany" : "olive"} />
         </section>
 
-        <section aria-labelledby="primary-heading">
-          <h2 id="primary-heading" className="mb-3 text-base font-semibold tracking-tight text-ink">Acciones principales</h2>
-          <nav className="stagger grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Acciones principales">
-            {primaryLinks.map(renderQuickLink)}
-          </nav>
-        </section>
-
-        <section aria-labelledby="quick-access-heading">
-          <h2 id="quick-access-heading" className="mb-3 text-base font-semibold tracking-tight text-ink">Acciones frecuentes</h2>
-          <nav className="stagger grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Acciones frecuentes">
-            {secondaryLinks.map(renderQuickLink)}
-          </nav>
-        </section>
-
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
-          <section className="min-w-0 rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="recent-sales-heading">
-            <header className="flex items-center justify-between gap-3">
-              <div>
-                <span className="text-[10px] font-bold tracking-widest text-muted">ACTIVIDAD RECIENTE</span>
-                <h2 id="recent-sales-heading" className="mb-0 mt-1 text-base font-semibold text-ink">Ventas recientes</h2>
-                <p className="mb-0 mt-1 text-xs text-muted">{isAdmin ? "Últimas ventas de todos los usuarios" : "Tus últimas ventas registradas"}</p>
-              </div>
-              <Link className="shrink-0 rounded-lg bg-sage/10 px-3 py-2 text-xs font-semibold text-sage transition hover:bg-sage/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href="/ventas">Ver todas</Link>
-            </header>
-
-            {recentSales.length ? <ol className="my-3 grid list-none gap-0 p-0">
-              {recentSales.map((sale, idx) => {
-                const inicial = sale.cliente.nombreRazonSocial.trim().charAt(0).toUpperCase();
-                return <li key={sale.id} className="animate-fade-up grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border-b border-stone-100 px-1 py-3 last:border-0 transition-colors hover:bg-sage/5" style={{ animationDelay: `${idx * 45}ms` }}>
-                  <span className="grid size-9 place-items-center rounded-full bg-sage/10 text-xs font-bold text-sage" aria-hidden="true">{inicial}</span>
-                  <div className="grid min-w-0 gap-0.5"><strong className="truncate text-xs font-semibold text-ink">{sale.cliente.nombreRazonSocial}</strong><small className="truncate text-[10px] text-muted">{sale.codigo} · {new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" }).format(sale.creadoEn)}</small></div>
-                  <b className="whitespace-nowrap text-xs font-semibold text-sage tabular-nums">{money(Number(sale.total))}</b>
-                </li>;
-              })}
-            </ol> : <div className="my-3 grid min-h-40 place-items-center gap-3 rounded-lg border border-dashed border-stone-200 px-4 py-6 text-center">
-              <span className="grid size-10 place-items-center rounded-full bg-sage/10 text-xl text-sage" aria-hidden="true"><ModuleIcon name="sales" className="size-5" /></span>
-              <div><strong className="block text-sm text-ink">Aún no hay ventas</strong><p className="mb-0 mt-1 text-xs text-muted">Cuando registres una venta, aparecerá aquí.</p></div>
-              <SaleCreateDialog clients={clients} products={products} successRedirect="/ventas" triggerClass="rounded-lg bg-sage px-4 py-2 text-xs font-semibold text-white transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2" triggerContent="Registrar primera venta" />
-            </div>}
+        <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+          <section className="min-w-0 rounded-card border border-line bg-ivory p-2 shadow-card" aria-labelledby="primary-heading">
+            <h2 id="primary-heading" className="m-0 px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[.14em] text-muted">Acciones principales</h2>
+            <nav className="grid gap-0.5" aria-label="Acciones principales">
+              {primaryLinks.map((item) => renderQuickLink(item, "main"))}
+            </nav>
           </section>
 
-          {isAdmin ? <section className="grid content-start gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="stock-alert-heading">
-            <header className="flex items-start justify-between gap-3"><div><span className="text-[10px] font-bold tracking-widest text-muted">INVENTARIO</span><h2 id="stock-alert-heading" className="mb-0 mt-1 text-base font-semibold text-ink">Productos con stock bajo</h2></div><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${lowStockCount > 0 ? "bg-rose-50 text-rose-700" : "bg-sage/10 text-sage"}`}>{lowStockCount}</span></header>
-            {lowStockCount > 0 ? <ul className="m-0 grid list-none gap-2 p-0">{restockProducts.filter((product) => product.stock <= 5).slice(0, 4).map((product) => <li key={product.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-stone-100 py-2 last:border-0"><span className="min-w-0"><strong className="block truncate text-xs font-semibold text-ink">{product.nombre}</strong><small className="font-mono text-[10px] text-muted">{product.codigo}</small></span><span className="whitespace-nowrap text-right text-xs"><strong className="text-rose-700">{product.stock}</strong><small className="block text-[10px] text-muted">mín. {product.stockMinimo}</small></span></li>)}</ul> : <p className="m-0 rounded-lg bg-sage/5 px-3 py-4 text-sm text-muted">No hay productos que requieran reposición.</p>}
-            <div className="flex flex-wrap gap-2"><Link className="inline-flex min-h-9 items-center rounded-lg border border-stone-200 px-3 text-xs font-semibold text-ink transition hover:border-sage/40 hover:bg-sage/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href="/inventario#reposicion">Ver inventario</Link>{lowStockCount > 0 && <RestockDialog products={restockProducts} suppliers={suppliers} today={limaToday()} triggerClass="inline-flex min-h-9 items-center rounded-lg bg-sage px-3 text-xs font-semibold text-white transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2" triggerContent="Reponer" />}</div>
-          </section> : <section className="grid content-start gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="recent-quotes-heading">
-            <header><span className="text-[10px] font-bold tracking-widest text-muted">SEGUIMIENTO</span><h2 id="recent-quotes-heading" className="mb-0 mt-1 text-base font-semibold text-ink">Tus cotizaciones recientes</h2></header>
-            {recentQuotes.length ? <ul className="m-0 grid list-none gap-2 p-0">{recentQuotes.map((quote) => <li key={quote.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-stone-100 py-2 last:border-0"><span className="min-w-0"><strong className="block truncate text-xs font-semibold text-ink">{quote.cliente.nombreRazonSocial}</strong><small className="font-mono text-[10px] text-muted">{quote.codigo}</small></span><span className="shrink-0 text-right"><strong className="block text-xs text-sage">{money(Number(quote.total))}</strong><small className="text-[10px] text-muted">{quote.estado === "ELABORADA" ? "Elaborada" : quote.estado === "ACEPTADA" ? "Aceptada" : quote.estado === "CONVERTIDA" ? "Convertida" : "Rechazada"}</small></span></li>)}</ul> : <div className="grid min-h-32 place-items-center gap-2 rounded-lg border border-dashed border-stone-200 px-3 py-4 text-center"><p className="m-0 text-sm text-muted">Todavía no tienes cotizaciones.</p><QuoteCreateDialog clients={clients} products={products} today={today} successRedirect="/cotizaciones" triggerClass="rounded-lg bg-sage px-3 py-2 text-xs font-semibold text-white transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2" triggerContent="Crear cotización" /></div>}
-            <Link className="inline-flex min-h-9 items-center self-start rounded-lg border border-stone-200 px-3 text-xs font-semibold text-ink transition hover:border-sage/40 hover:bg-sage/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href="/cotizaciones">Ver cotizaciones</Link>
-          </section>}
+          <section className="min-w-0 rounded-card border border-line bg-ivory p-2 shadow-card" aria-labelledby="quick-access-heading">
+            <h2 id="quick-access-heading" className="m-0 px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[.14em] text-muted">Acciones frecuentes</h2>
+            <nav className="grid gap-0.5 sm:grid-cols-2" aria-label="Acciones frecuentes">
+              {secondaryLinks.map((item) => renderQuickLink(item, "list"))}
+            </nav>
+          </section>
+        </div>
+
+        <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+          <section className="min-w-0 rounded-card border border-line bg-ivory p-4 shadow-card" aria-labelledby="recent-sales-heading">
+            <header className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="recent-sales-heading" className="m-0 mt-1 text-[17px] font-semibold tracking-tight text-ink">Ventas recientes</h2>
+                <p className="m-0 mt-0.5 text-xs text-muted">{isAdmin ? "Últimas ventas de todos los usuarios" : "Tus últimas ventas registradas"}</p>
+              </div>
+              <Link className={`${btnGhost} min-h-9 shrink-0 text-xs no-underline`} href="/ventas">Ver todas</Link>
+            </header>
+
+            {recentSales.length ? (
+              <ol className="mb-0 mt-2 grid list-none gap-0 p-0">
+                {recentSales.map((sale, idx) => {
+                  const inicial = sale.cliente.nombreRazonSocial.trim().charAt(0).toUpperCase();
+                  return (
+                    <li key={sale.id} className="animate-fade-up grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-line/70 px-1 py-2 transition-colors last:border-0 hover:bg-fresno/60" style={{ animationDelay: `${idx * 45}ms` }}>
+                      <span className="grid size-9 place-items-center rounded-full bg-oak/30 text-xs font-semibold text-walnut" aria-hidden="true">{inicial}</span>
+                      <div className="grid min-w-0 gap-0.5">
+                        <strong className="truncate text-[13px] font-semibold text-ink">{sale.cliente.nombreRazonSocial}</strong>
+                        <small className="truncate text-xs text-muted">{sale.codigo} · {new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" }).format(sale.creadoEn)}</small>
+                      </div>
+                      <b className="whitespace-nowrap text-[13px] font-semibold text-ink tabular-nums">{money(Number(sale.total))}</b>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <div className="mt-4 grid min-h-40 place-items-center gap-3 rounded-xl border border-dashed border-line px-4 py-6 text-center">
+                <span className="grid size-11 place-items-center rounded-xl bg-oak/30 text-walnut" aria-hidden="true"><ModuleIcon name="sales" className="size-5" /></span>
+                <div>
+                  <strong className="block text-sm font-semibold text-ink">Aún no hay ventas</strong>
+                  <p className="m-0 mt-1 text-xs text-muted">Cuando registres una venta, aparecerá aquí.</p>
+                </div>
+                <SaleCreateDialog clients={clients} products={products} successRedirect="/ventas" triggerClass={btnPrimary} triggerContent="Registrar primera venta" />
+              </div>
+            )}
+          </section>
+
+          {isAdmin ? (
+            <section className="grid content-start gap-2 rounded-card border border-line bg-ivory p-5 shadow-card" aria-labelledby="stock-alert-heading">
+              <header className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="stock-alert-heading" className="m-0 mt-1 text-[17px] font-semibold tracking-tight text-ink">Productos con stock bajo</h2>
+                </div>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${lowStockCount > 0 ? "bg-mahogany/10 text-mahogany" : "bg-olive/10 text-olive"}`}>{lowStockCount}</span>
+              </header>
+              {lowStockCount > 0 ? (
+                <ul className="m-0 grid list-none gap-0 p-0">
+                  {restockProducts.filter((product) => product.stock <= 5).slice(0, 4).map((product) => (
+                    <li key={product.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-line/70 py-2 last:border-0">
+                      <span className="min-w-0">
+                        <strong className="block truncate text-[13px] font-semibold text-ink">{product.nombre}</strong>
+                        <small className="font-mono text-xs text-muted">{product.codigo}</small>
+                      </span>
+                      <span className="whitespace-nowrap text-right">
+                        <strong className="text-[13px] font-semibold text-mahogany">{product.stock}</strong>
+                        <small className="block text-xs text-muted">mín. {product.stockMinimo}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="m-0 rounded-xl bg-sage/5 px-3 py-4 text-sm text-muted">No hay productos que requieran reposición.</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Link className={`${btnGhost} no-underline`} href="/inventario#reposicion">Ver inventario</Link>
+                {lowStockCount > 0 && <RestockDialog products={restockProducts} suppliers={suppliers} today={limaToday()} triggerClass={btnPrimary} triggerContent="Reponer" />}
+              </div>
+            </section>
+          ) : (
+            <section className="grid content-start gap-3 rounded-card border border-line bg-ivory p-5 shadow-card" aria-labelledby="recent-quotes-heading">
+              <header>
+                <h2 id="recent-quotes-heading" className="m-0 text-[15px] font-semibold tracking-tight text-ink">Tus cotizaciones recientes</h2>
+              </header>
+              {recentQuotes.length ? (
+                <ul className="m-0 grid list-none gap-0 p-0">
+                  {recentQuotes.map((quote) => (
+                    <li key={quote.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-line/70 py-2.5 last:border-0">
+                      <span className="min-w-0">
+                        <strong className="block truncate text-[13px] font-semibold text-ink">{quote.cliente.nombreRazonSocial}</strong>
+                        <small className="font-mono text-xs text-muted">{quote.codigo}</small>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <strong className="block text-[13px] font-semibold text-ink tabular-nums">{money(Number(quote.total))}</strong>
+                        <small className="text-xs text-muted">{quoteStatus[quote.estado] ?? "Rechazada"}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="grid min-h-32 place-items-center gap-2 rounded-xl border border-dashed border-line px-3 py-4 text-center">
+                  <p className="m-0 text-sm text-muted">Todavía no tienes cotizaciones.</p>
+                  <QuoteCreateDialog clients={clients} products={products} today={today} successRedirect="/cotizaciones" triggerClass={btnPrimary} triggerContent="Crear cotización" />
+                </div>
+              )}
+              <Link className={`${btnGhost} self-start no-underline`} href="/cotizaciones">Ver cotizaciones</Link>
+            </section>
+          )}
         </div>
       </div>
-    </ModulePage>
+      </ModulePage>
   );
 }

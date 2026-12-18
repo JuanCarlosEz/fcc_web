@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { ClientCreateDialog } from "@/components/client-create-dialog";
 import { ClientsTable } from "@/components/clients-table";
 import { ModulePage } from "@/components/module-page";
 import { prisma } from "@/lib/prisma";
@@ -26,12 +25,7 @@ export default async function ClientesPage() {
   });
 
   return (
-    <ModulePage
-      title="Clientes"
-      activeHref="/clientes"
-      subtitle="Registra y consulta los datos de tus clientes."
-      toolbar={<ClientCreateDialog />}
-    >
+    <ModulePage title="Clientes" activeHref="/clientes" hidePageHeading>
       <ClientsTable clients={clients} />
     </ModulePage>
   );
