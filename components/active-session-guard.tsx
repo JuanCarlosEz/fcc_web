@@ -1,10 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect } from "react";
 
 export function ActiveSessionGuard() {
   const pathname = usePathname();
+  const router = useRouter();
 
   const checkSession = useCallback(async () => {
     if (pathname === "/login") return;
@@ -25,19 +26,32 @@ export function ActiveSessionGuard() {
     }
   }, [pathname]);
 
+  const refreshCurrentModule = useCallback(() => {
+    if (pathname !== "/login" && document.visibilityState === "visible") {
+      router.refresh();
+    }
+  }, [pathname, router]);
+
   useEffect(() => {
+    if (pathname === "/login") return;
+
     void checkSession();
     const interval = window.setInterval(() => void checkSession(), 5000);
+    const refreshInterval = window.setInterval(refreshCurrentModule, 10000);
     const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") void checkSession();
+      if (document.visibilityState === "visible") {
+        void checkSession();
+        refreshCurrentModule();
+      }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       window.clearInterval(interval);
+      window.clearInterval(refreshInterval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [checkSession]);
+  }, [checkSession, pathname, refreshCurrentModule]);
 
   return null;
 }
