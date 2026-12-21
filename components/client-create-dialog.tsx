@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 import { ClientForm } from "@/components/client-form";
 import { useToast } from "@/components/toast-provider";
 
@@ -13,13 +14,12 @@ type ClientValues = {
   telefono: string;
 };
 
-function ClientFormDialog({ client, trigger, triggerClass, title, description, eyebrow, successRedirect }: {
+function ClientFormDialog({ client, trigger, triggerClass, title, description, successRedirect }: {
   client?: ClientValues;
   trigger: ReactNode;
   triggerClass: string;
   title: string;
   description: string;
-  eyebrow: string;
   successRedirect?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -80,22 +80,23 @@ function ClientFormDialog({ client, trigger, triggerClass, title, description, e
         {trigger}
       </button>
       {open && (
-        <div className="client-create-backdrop fixed inset-0 z-[1300] grid place-items-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6 max-sm:items-end max-sm:p-2" onMouseDown={closeFromBackdrop}>
+        <div className="fixed inset-0 z-[1300] grid place-items-center overflow-y-auto bg-black/45 p-3 backdrop-blur-sm sm:p-6 max-sm:items-end max-sm:p-2" onMouseDown={closeFromBackdrop}>
           <section
             ref={dialogRef}
-            className="client-create-dialog relative max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-stone-200 bg-ivory shadow-2xl"
+            className="client-create-dialog relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-ivory shadow-[0_18px_50px_rgba(28,36,40,.2)]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="client-create-dialog-title"
             onKeyDown={keepFocusInside}
           >
-            <header className="client-create-dialog-header sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-stone-200 bg-ivory/95 px-5 py-4 backdrop-blur sm:px-7 sm:py-5">
-              <div>
-                <span className="client-create-eyebrow text-[10px] font-bold uppercase tracking-[.14em] text-sage">{eyebrow}</span>
-                <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl" id="client-create-dialog-title">{title}</h2>
-                <p className="mt-1 text-sm text-muted">{description}</p>
+            <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-ivory/95 px-5 py-3.5 backdrop-blur">
+              <div className="min-w-0">
+                <h2 className="m-0 text-base font-semibold tracking-tight text-ink" id="client-create-dialog-title">{title}</h2>
+                <p className="m-0 mt-0.5 truncate text-xs text-muted">{description}</p>
               </div>
-              <button className="client-create-close grid size-9 shrink-0 place-items-center rounded-lg border border-stone-200 bg-white text-xl text-stone-600 transition hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={close} aria-label="Cerrar formulario">×</button>
+              <button className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-fresno hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={close} aria-label="Cerrar formulario">
+                <X className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+              </button>
             </header>
             <ClientForm key={client?.id ?? "nuevo"} client={client} onSuccess={handleSuccess} onCancel={close} />
           </section>
@@ -109,10 +110,9 @@ export function ClientCreateDialog({ triggerClass, triggerContent, successRedire
   return (
     <ClientFormDialog
       trigger={triggerContent ?? <><span aria-hidden="true">+</span> Agregar cliente</>}
-      triggerClass={triggerClass ?? "add-user-button inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-walnut hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"}
-      eyebrow="Directorio de clientes"
+      triggerClass={triggerClass ?? "inline-flex min-h-10 items-center justify-center gap-2 rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"}
       title="Agregar cliente"
-      description="Completa la información para registrar un nuevo cliente."
+      description="Completa los datos para registrarlo."
       successRedirect={successRedirect}
     />
   );
@@ -124,9 +124,8 @@ export function ClientEditDialog({ client, triggerClass = "inline-flex min-h-9 i
       client={client}
       trigger={triggerContent}
       triggerClass={triggerClass}
-      eyebrow="Directorio de clientes"
       title="Editar cliente"
-      description={`Actualiza los datos de ${client.nombreRazonSocial}.`}
+      description={client.nombreRazonSocial}
     />
   );
 }

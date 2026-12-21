@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ModulePage } from "@/components/module-page";
 import { ProductsTable } from "@/components/products-table";
-import { ProductCreateDialog } from "@/components/product-form-dialog";
 import { getNextProductCode } from "@/lib/product-code";
 import { prisma } from "@/lib/prisma";
 
@@ -54,14 +53,11 @@ export default async function ProductosPage() {
     categoria: product.categoria.nombre,
   }));
 
+  const isAdmin = session.user.role === "ADMINISTRADOR";
+
   return (
-    <ModulePage
-      title="Productos"
-      activeHref="/productos"
-      subtitle="Administra las características, colores y precios del catálogo."
-      toolbar={session.user.role === "ADMINISTRADOR" ? <ProductCreateDialog suggestedCode={suggestedCode} categories={categories} /> : undefined}
-    >
-      <ProductsTable products={products} categories={categories} isAdmin={session.user.role === "ADMINISTRADOR"} />
+    <ModulePage title="Productos" activeHref="/productos" hidePageHeading>
+      <ProductsTable products={products} categories={categories} isAdmin={isAdmin} suggestedCode={suggestedCode} />
     </ModulePage>
   );
 }

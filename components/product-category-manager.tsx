@@ -2,12 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
+import { Pencil, Settings2, X } from "lucide-react";
 import { createProductCategoryAction, updateProductCategoryAction } from "@/app/productos/categoria-actions";
 import { useToast } from "@/components/toast-provider";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export type ProductCategoryOption = { id: string; nombre: string };
+
+const btnPrimary = "inline-flex min-h-10 shrink-0 items-center justify-center rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage disabled:cursor-not-allowed disabled:opacity-60";
+const btnGhost = "inline-flex min-h-10 shrink-0 items-center justify-center rounded-[9px] border border-line bg-ivory px-3 text-xs font-semibold text-ink transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
 
 export function ProductCategoryManager({ categories }: { categories: ProductCategoryOption[] }) {
   const router = useRouter();
@@ -39,39 +43,54 @@ export function ProductCategoryManager({ categories }: { categories: ProductCate
     return true;
   }
 
+  const dialog = open ? (
+    <div className="fixed inset-0 z-[1300] grid place-items-center bg-black/45 p-3 backdrop-blur-sm sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-ivory p-4 shadow-[0_18px_50px_rgba(28,36,40,.2)] sm:p-5" role="dialog" aria-modal="true" aria-labelledby="category-dialog-title">
+        <header className="mb-3 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="m-0 text-base font-semibold tracking-tight text-ink" id="category-dialog-title">Categorías de productos</h2>
+            <p className="m-0 mt-0.5 text-xs text-muted">Agrega categorías o cambia sus nombres.</p>
+          </div>
+          <button type="button" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-fresno hover:text-ink" onClick={() => setOpen(false)} aria-label="Cerrar">
+            <X className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </header>
+        <div className="mb-3 grid gap-1.5">
+          <label className="text-[13px] font-semibold text-ink/80" htmlFor="nueva-categoria">Nueva categoría</label>
+          <div className="flex gap-2">
+            <Input className="min-w-0 flex-1" id="nueva-categoria" value={newName} onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); if (validateCategoryName(newName)) run(() => createProductCategoryAction(newName)); } }} minLength={2} maxLength={80} placeholder="Ej. Cómodas" />
+            <button className={btnPrimary} type="button" onClick={() => { if (validateCategoryName(newName)) run(() => createProductCategoryAction(newName)); }} disabled={pending}>Agregar</button>
+          </div>
+        </div>
+        <div className="grid gap-1.5" aria-label="Categorías existentes">
+          {categories.map((category) => (
+            <div className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-1.5 text-[13px]" key={category.id}>
+              {editingId === category.id ? (
+                <div className="flex w-full items-center gap-2">
+                  <Input className="min-w-0 flex-1" aria-label="Nombre de categoría" value={editingName} onChange={(event) => setEditingName(event.target.value)} minLength={2} maxLength={80} required />
+                  <button className={btnPrimary} type="button" onClick={() => { if (validateCategoryName(editingName)) run(() => updateProductCategoryAction(category.id, editingName)); }} disabled={pending}>Guardar</button>
+                  <button className={btnGhost} type="button" onClick={() => setEditingId(null)}>Cancelar</button>
+                </div>
+              ) : <>
+                <span className="min-w-0 flex-1 truncate font-semibold text-ink">{category.nombre}</span>
+                <button className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-oak/30 hover:text-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" title="Editar" aria-label={`Editar ${category.nombre}`} onClick={() => { setEditingId(category.id); setEditingName(category.nombre); }}>
+                  <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </>}
+            </div>
+          ))}
+          {categories.length === 0 && <p className="m-0 rounded-xl bg-fresno p-4 text-center text-[13px] text-muted">No hay categorías registradas.</p>}
+        </div>
+      </section>
+    </div>
+  ) : null;
+
   return (
     <>
-      <button className="category-manage-button inline-flex min-h-8 items-center rounded-md border border-sage/30 bg-sage/5 px-2.5 text-xs font-semibold text-sage transition hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog">
-        Administrar categorías
+      <button className="inline-flex min-h-7 items-center gap-1 rounded-md border-0 bg-transparent px-2 text-xs font-semibold text-sage transition-colors hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <Settings2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" /> Administrar
       </button>
-      {open && (
-        <div className="category-dialog-backdrop fixed inset-0 z-[1300] grid place-items-center bg-black/50 p-3 backdrop-blur-sm sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-          <section className="category-dialog max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="category-dialog-title">
-            <header className="category-dialog-header mb-5 flex items-start justify-between gap-4">
-              <div><h2 className="text-lg font-semibold text-ink" id="category-dialog-title">Categorías de productos</h2><p className="mt-1 text-sm text-muted">Agrega categorías o cambia sus nombres.</p></div>
-              <button type="button" className="grid size-9 shrink-0 place-items-center rounded-lg border border-stone-200 bg-white text-xl text-stone-600 hover:bg-stone-100" onClick={() => setOpen(false)} aria-label="Cerrar">×</button>
-            </header>
-            <div className="category-add-form mb-5 grid gap-2">
-              <label className="text-sm font-medium text-stone-700" htmlFor="nueva-categoria">Nueva categoría</label>
-              <div className="flex flex-col gap-2 sm:flex-row"><Input className="min-w-0 flex-1" id="nueva-categoria" value={newName} onChange={(event) => setNewName(event.target.value)} minLength={2} maxLength={80} placeholder="Ej. Cómodas" /><Button className="sm:min-w-24" type="button" onClick={() => { if (validateCategoryName(newName)) run(() => createProductCategoryAction(newName)); }} disabled={pending}>Agregar</Button></div>
-            </div>
-            <div className="category-list grid gap-2" aria-label="Categorías existentes">
-              {categories.map((category) => (
-                <div className="category-list-row flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm" key={category.id}>
-                  {editingId === category.id ? (
-                    <div className="category-edit-controls flex w-full flex-wrap items-center gap-2">
-                      <Input className="min-w-0 flex-1" aria-label="Nombre de categoría" value={editingName} onChange={(event) => setEditingName(event.target.value)} minLength={2} maxLength={80} required />
-                      <Button size="sm" type="button" onClick={() => { if (validateCategoryName(editingName)) run(() => updateProductCategoryAction(category.id, editingName)); }} disabled={pending}>Guardar</Button>
-                      <Button size="sm" variant="outline" type="button" onClick={() => setEditingId(null)}>Cancelar</Button>
-                    </div>
-                  ) : <><span className="min-w-0 flex-1 font-medium text-ink">{category.nombre}</span><Button size="sm" variant="outline" type="button" onClick={() => { setEditingId(category.id); setEditingName(category.nombre); }}>Editar</Button></>}
-                </div>
-              ))}
-              {categories.length === 0 && <p className="rounded-lg bg-stone-50 p-4 text-center text-sm text-muted">No hay categorías registradas.</p>}
-            </div>
-          </section>
-        </div>
-      )}
+      {dialog && createPortal(dialog, document.body)}
     </>
   );
 }

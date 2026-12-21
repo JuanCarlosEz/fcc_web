@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 import { ProductForm, type ProductFormValues } from "@/components/product-form";
 import { type ProductCategoryOption } from "@/components/product-category-manager";
 import { useToast } from "@/components/toast-provider";
 
-function ProductFormDialog({ product, suggestedCode, categories, trigger, triggerClass, title, description, eyebrow, successRedirect }: {
+function ProductFormDialog({ product, suggestedCode, categories, trigger, triggerClass, title, description, successRedirect }: {
   product?: ProductFormValues;
   suggestedCode?: string;
   categories: ProductCategoryOption[];
@@ -14,7 +15,6 @@ function ProductFormDialog({ product, suggestedCode, categories, trigger, trigge
   triggerClass: string;
   title: string;
   description: string;
-  eyebrow: string;
   successRedirect?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ function ProductFormDialog({ product, suggestedCode, categories, trigger, trigge
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    dialogRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+    dialogRef.current?.querySelector<HTMLInputElement>("#nombre")?.focus();
 
     function onEscape(event: globalThis.KeyboardEvent) {
       if (event.key === "Escape") close();
@@ -75,22 +75,23 @@ function ProductFormDialog({ product, suggestedCode, categories, trigger, trigge
         {trigger}
       </button>
       {open && (
-        <div className="product-form-dialog-backdrop fixed inset-0 z-[1200] grid place-items-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6 max-md:items-end max-md:p-2" onMouseDown={closeFromBackdrop}>
+        <div className="fixed inset-0 z-[1200] grid place-items-center overflow-y-auto bg-black/45 p-3 backdrop-blur-sm sm:p-6 max-md:items-end max-md:p-2" onMouseDown={closeFromBackdrop}>
           <section
             ref={dialogRef}
-            className="product-form-dialog relative flex max-h-[96dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-ivory shadow-2xl"
+            className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-ivory shadow-[0_18px_50px_rgba(28,36,40,.2)]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="product-form-dialog-title"
             onKeyDown={keepFocusInside}
           >
-            <header className="product-form-dialog-header sticky top-0 z-10 flex shrink-0 items-start justify-between gap-4 border-b border-stone-200 bg-ivory/95 px-5 py-4 backdrop-blur sm:px-7">
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3.5">
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-[.14em] text-sage">{eyebrow}</span>
-                <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl" id="product-form-dialog-title">{title}</h2>
-                <p className="mt-1 text-sm text-muted">{description}</p>
+                <h2 className="m-0 text-base font-semibold tracking-tight text-ink" id="product-form-dialog-title">{title}</h2>
+                <p className="m-0 mt-0.5 truncate text-xs text-muted">{description}</p>
               </div>
-              <button className="grid size-9 shrink-0 place-items-center rounded-lg border border-stone-200 bg-white text-xl text-stone-600 transition hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={close} aria-label="Cerrar formulario">×</button>
+              <button className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-fresno hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={close} aria-label="Cerrar formulario">
+                <X className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+              </button>
             </header>
             <ProductForm key={product?.id ?? "nuevo"} product={product} suggestedCode={suggestedCode} categories={categories} onSuccess={handleSuccess} onCancel={close} />
           </section>
@@ -106,25 +107,23 @@ export function ProductCreateDialog({ suggestedCode, categories, successRedirect
       suggestedCode={suggestedCode}
       categories={categories}
       trigger={triggerContent ?? <><span aria-hidden="true">+</span> Agregar producto</>}
-      triggerClass={triggerClass ?? "add-user-button inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-walnut hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"}
-      eyebrow="Catálogo de productos"
+      triggerClass={triggerClass ?? "inline-flex min-h-10 items-center justify-center gap-2 rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"}
       title="Agregar producto"
-      description="Completa los datos del mueble, sus colores, medidas e imagen."
+      description="Datos del mueble, colores, medidas e imágenes."
       successRedirect={successRedirect}
     />
   );
 }
 
-export function ProductEditDialog({ product, categories, triggerClass = "inline-flex min-h-9 items-center justify-center rounded-md border border-stone-300 bg-white px-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50" }: { product: ProductFormValues; categories: ProductCategoryOption[]; triggerClass?: string }) {
+export function ProductEditDialog({ product, categories, triggerClass = "inline-flex min-h-9 items-center justify-center rounded-[9px] border border-line bg-ivory px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-fresno", triggerContent = "Editar" }: { product: ProductFormValues; categories: ProductCategoryOption[]; triggerClass?: string; triggerContent?: ReactNode }) {
   return (
     <ProductFormDialog
       product={product}
       categories={categories}
-      trigger="Editar"
+      trigger={triggerContent}
       triggerClass={triggerClass}
-      eyebrow="Catálogo de productos"
       title="Editar producto"
-      description={`Actualiza los datos de ${product.nombre}.`}
+      description={product.nombre}
     />
   );
 }

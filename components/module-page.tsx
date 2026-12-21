@@ -97,7 +97,7 @@ async function ModulePageContent({
       stockAlerts={stockAlerts.slice(0, 5).map((product) => ({ id: product.id, nombre: product.nombre, stock: product.stock, stockMinimo: product.stockMinimo }))}
       stockAlertCount={stockAlerts.length}
       content={
-        <section className="mx-auto w-[calc(100%-2rem)] max-w-7xl py-8 sm:w-[calc(100%-3rem)] sm:py-10 lg:py-12">
+        <section key={activeHref} className="w-full min-w-0 px-3 pb-6 pt-4">
           {!hidePageHeading && (
             <header className="mb-8 print:hidden">
               <div className="flex flex-wrap items-end justify-between gap-4">

@@ -11,7 +11,6 @@ import { ProductCategoryManager, type ProductCategoryOption } from "@/components
 import { createProductImageSignature } from "@/app/productos/image-actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,18 +35,20 @@ export type ProductFormValues = {
 };
 
 const initialState: ProductFormState = { status: "idle", message: "" };
-const inputBase = "block h-11 w-full min-w-0 rounded-lg border bg-white px-3 text-sm text-ink outline-none transition focus:ring-2";
-const inputNeutral = "border-stone-300 focus:border-sage focus:ring-sage/20";
-const inputValid = "border-emerald-500 focus:border-emerald-600 focus:ring-emerald-500/20";
+const labelClass = "text-[13px] font-semibold leading-5 text-ink/80";
+const optionalTag = <span className="text-xs font-normal text-muted"> · opcional</span>;
+const btnPrimary = "inline-flex min-h-10 min-w-36 items-center justify-center rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+const btnGhost = "inline-flex min-h-10 items-center justify-center rounded-[9px] border border-line bg-ivory px-4 text-[13px] font-semibold text-ink no-underline transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+const btnChip = "inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-ivory px-3 text-xs font-semibold text-ink/80 transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage disabled:cursor-not-allowed disabled:opacity-50";
 
 function isValidDecimal(value: string, required: boolean, max: number) {
   if (!value.trim()) return !required;
   return /^\d{1,10}(\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= max;
 }
 
-function FieldFeedback({ touched, valid, invalidText, validText = "Dato válido." }: { touched: boolean; valid: boolean; invalidText: string; validText?: string }) {
-  if (!touched) return <small className="min-h-4 text-xs leading-4" aria-hidden="true"> </small>;
-  return <small className={`flex min-h-4 items-center gap-1 text-xs leading-4 ${valid ? "text-emerald-700" : "text-amber-700"}`} role="status" aria-live="polite">{valid ? <><span aria-hidden="true">✓</span> {validText}</> : invalidText}</small>;
+function FieldFeedback({ touched, valid, invalidText, validText = "" }: { touched: boolean; valid: boolean; invalidText: string; validText?: string }) {
+  if (!touched || (valid && !validText)) return null;
+  return <small className={`flex items-center gap-1 text-xs leading-4 ${valid ? "text-olive" : "text-brass"}`} role="status" aria-live="polite">{valid ? <><span aria-hidden="true">✓</span> {validText}</> : invalidText}</small>;
 }
 
 export function ProductForm({ product, suggestedCode, categories, onSuccess, onCancel }: { product?: ProductFormValues; suggestedCode?: string; categories: ProductCategoryOption[]; onSuccess?: (message: string) => void; onCancel?: () => void }) {
@@ -87,6 +88,7 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
   const heightValid = isValidDecimal(heightValue, false, 999999.99);
   const widthValid = isValidDecimal(widthValue, false, 999999.99);
   const depthValid = isValidDecimal(depthValue, false, 999999.99);
+  const imageOk = imageStatus.includes("correctamente") || imageStatus.includes("seleccionada");
 
   useEffect(() => {
     if (state.status !== "success" || !onSuccess || successHandled.current) return;
@@ -195,104 +197,114 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
     }
   }
 
-  return (
-    <section className="product-form-card min-h-0 flex-1 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-sm" aria-labelledby="product-form-title">
-      <div className="product-form-heading border-b border-stone-200 px-5 py-4 sm:px-6">
-        <div>
-          <h2 className="text-base font-semibold text-ink" id="product-form-title">{isEditing ? "Datos del producto" : "Datos del nuevo producto"}</h2>
-          <p className="mt-1 text-xs text-muted">Completa el código, las características, el precio y los colores disponibles.</p>
-        </div>
-      </div>
+  const busy = pending || imageIsUploading || isSubmitting || transitionPending;
 
-      <form action={formAction} className="product-form p-5 sm:p-6" ref={formRef} onSubmit={handleSubmit}>
-        <div className="product-form-grid grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-          <div className="grid content-start gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="codigo">Código</label>
-            <Input className="select-none cursor-not-allowed bg-stone-100 font-mono text-stone-600" id="codigo" name="codigo" type="text" minLength={2} maxLength={40} pattern="[A-Za-z0-9_-]+" defaultValue={product?.codigo ?? suggestedCode ?? ""} readOnly required tabIndex={-1} aria-describedby="codigo-ayuda" onCopy={(event) => event.preventDefault()} onCut={(event) => event.preventDefault()} onPaste={(event) => event.preventDefault()} />
-            {!isEditing && <small className="text-xs text-muted" id="codigo-ayuda">Código sugerido automáticamente; se confirmará al guardar.</small>}
+  return (
+    <section className={onSuccess ? "min-h-0 flex-1 overflow-y-auto" : "overflow-hidden rounded-card border border-line bg-ivory shadow-card"}>
+      <form action={formAction} className="px-4 pt-4 sm:px-5" ref={formRef} onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-3">
+          <div className="grid content-start gap-1.5">
+            <label className={labelClass} htmlFor="codigo">Código</label>
+            <Input className="cursor-not-allowed select-none font-mono text-muted read-only:bg-fresno" id="codigo" name="codigo" type="text" minLength={2} maxLength={40} pattern="[A-Za-z0-9_-]+" defaultValue={product?.codigo ?? suggestedCode ?? ""} readOnly required tabIndex={-1} aria-describedby="codigo-ayuda" onCopy={(event) => event.preventDefault()} onCut={(event) => event.preventDefault()} onPaste={(event) => event.preventDefault()} />
+            {!isEditing && <small className="text-xs text-muted" id="codigo-ayuda">Se confirma al guardar.</small>}
           </div>
-          <div className="grid content-start gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="nombre">Nombre del producto</label>
-            <Input className={`${inputBase} ${touched.name && nameValid ? inputValid : inputNeutral}`} id="nombre" name="nombre" type="text" minLength={2} maxLength={120} value={nameValue} onChange={(event) => setNameValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, name: true }))} aria-invalid={touched.name && !nameValid} aria-describedby="producto-nombre-feedback" required />
+          <div className="grid content-start gap-1.5 sm:col-span-2">
+            <label className={labelClass} htmlFor="nombre">Nombre del producto</label>
+            <Input id="nombre" name="nombre" type="text" minLength={2} maxLength={120} value={nameValue} data-valid={touched.name && nameValid} onChange={(event) => setNameValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, name: true }))} aria-invalid={touched.name && !nameValid} aria-describedby="producto-nombre-feedback" required />
             <span id="producto-nombre-feedback"><FieldFeedback touched={touched.name} valid={nameValid} invalidText={nameValue.trim() ? `Ingresa al menos ${Math.max(0, 2 - nameValue.trim().length)} caracteres más.` : "Ingresa el nombre del producto."} validText="Nombre válido." /></span>
           </div>
-          <div className="grid content-start gap-2">
-            <div className="category-field-heading flex flex-wrap items-center justify-between gap-2"><label className="text-sm font-medium text-stone-700" htmlFor="categoriaId">Categoría</label><ProductCategoryManager categories={categories} /></div>
-            <Select className={`${inputBase} ${touched.category && categoryValue ? inputValid : inputNeutral}`} id="categoriaId" name="categoriaId" value={categoryValue} onChange={(event) => setCategoryValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, category: true }))} aria-invalid={touched.category && !categoryValue} aria-describedby="producto-categoria-feedback" required>
+
+          <div className="grid content-start gap-1.5">
+            <div className="flex items-center justify-between gap-2"><label className={labelClass} htmlFor="categoriaId">Categoría</label><ProductCategoryManager categories={categories} /></div>
+            <Select id="categoriaId" name="categoriaId" value={categoryValue} data-valid={touched.category && Boolean(categoryValue)} onChange={(event) => setCategoryValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, category: true }))} aria-invalid={touched.category && !categoryValue} aria-describedby="producto-categoria-feedback" required>
               <option value="" disabled>Selecciona una categoría</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.nombre}</option>)}
             </Select>
-            <span id="producto-categoria-feedback"><FieldFeedback touched={touched.category} valid={Boolean(categoryValue)} invalidText="Selecciona una categoría." validText="Categoría seleccionada." /></span>
+            <span id="producto-categoria-feedback"><FieldFeedback touched={touched.category} valid={Boolean(categoryValue)} invalidText="Selecciona una categoría." /></span>
           </div>
-          <div className="grid content-start gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="precio">Precio (S/)</label>
-            <Input className={`${inputBase} ${touched.price && priceValid ? inputValid : inputNeutral}`} id="precio" name="precio" type="number" min="0.01" step="0.01" max="9999999999.99" placeholder="0.00" value={priceValue} onChange={(event) => setPriceValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, price: true }))} aria-invalid={touched.price && !priceValid} aria-describedby="producto-precio-feedback" required />
-            <span id="producto-precio-feedback"><FieldFeedback touched={touched.price} valid={priceValid} invalidText="Ingresa un precio mayor que cero y con hasta 2 decimales." validText="Precio válido." /></span>
+          <div className="grid content-start gap-1.5">
+            <label className={labelClass} htmlFor="precio">Precio (S/)</label>
+            <Input id="precio" name="precio" type="number" min="0.01" step="0.01" max="9999999999.99" placeholder="0.00" value={priceValue} data-valid={touched.price && priceValid} onChange={(event) => setPriceValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, price: true }))} aria-invalid={touched.price && !priceValid} aria-describedby="producto-precio-feedback" required />
+            <span id="producto-precio-feedback"><FieldFeedback touched={touched.price} valid={priceValid} invalidText="Ingresa un precio mayor que cero, con hasta 2 decimales." /></span>
           </div>
-          <div className="grid content-start gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="stock">Stock disponible <span className="text-xs font-normal text-muted">unidades</span></label>
-            <Input className={`${inputBase} ${touched.stock && stockValid ? inputValid : inputNeutral} ${isEditing ? "cursor-not-allowed bg-stone-100" : ""}`} id="stock" name="stock" type="number" min="0" max="99999999" step="1" value={stockValue} onChange={(event) => setStockValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, stock: true }))} aria-invalid={touched.stock && !stockValid} aria-describedby="producto-stock-feedback" readOnly={isEditing} required />
-            <small className="text-xs leading-5 text-muted">{isEditing ? "El stock se modifica desde Inventario para conservar el historial." : "Al crear colores, el stock inicial se asigna al primer color; luego podrás distribuirlo desde Inventario."}</small>
-            <span id="producto-stock-feedback"><FieldFeedback touched={touched.stock} valid={stockValid} invalidText="Ingresa un número entero de 0 a 99,999,999." validText="Stock válido." /></span>
+          <div className="grid content-start gap-1.5">
+            <label className={labelClass} htmlFor="stock">Stock <span className="text-xs font-normal text-muted">unidades</span></label>
+            <Input className="read-only:cursor-not-allowed read-only:bg-fresno" id="stock" name="stock" type="number" min="0" max="99999999" step="1" value={stockValue} data-valid={touched.stock && stockValid} onChange={(event) => setStockValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, stock: true }))} aria-invalid={touched.stock && !stockValid} aria-describedby="producto-stock-feedback" readOnly={isEditing} required />
+            <small className="text-xs leading-4 text-muted">{isEditing ? "Se modifica desde Inventario." : "Con colores, se asigna al primero."}</small>
+            <span id="producto-stock-feedback"><FieldFeedback touched={touched.stock} valid={stockValid} invalidText="Ingresa un entero de 0 a 99,999,999." /></span>
           </div>
-          <div className="grid content-start gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="alto">Alto (cm) <span className="text-xs font-normal text-muted">opcional</span></label>
-            <Input className={`${inputBase} ${touched.height && heightValid ? inputValid : inputNeutral}`} id="alto" name="alto" type="number" min="0.01" step="0.01" max="999999.99" placeholder="Opcional" value={heightValue} onChange={(event) => setHeightValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, height: true }))} aria-invalid={touched.height && !heightValid} aria-describedby="producto-alto-feedback" />
-            <span id="producto-alto-feedback"><FieldFeedback touched={touched.height} valid={heightValid} invalidText="Ingresa un valor mayor que cero o deja el campo vacío." validText={heightValue ? "Medida válida." : "Campo opcional."} /></span>
+
+          <div className="grid content-start gap-1.5">
+            <label className={labelClass} htmlFor="alto">Alto (cm){optionalTag}</label>
+            <Input id="alto" name="alto" type="number" min="0.01" step="0.01" max="999999.99" placeholder="—" value={heightValue} data-valid={touched.height && heightValid && Boolean(heightValue)} onChange={(event) => setHeightValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, height: true }))} aria-invalid={touched.height && !heightValid} aria-describedby="producto-alto-feedback" />
+            <span id="producto-alto-feedback"><FieldFeedback touched={touched.height} valid={heightValid} invalidText="Ingresa un valor mayor que cero o deja el campo vacío." /></span>
           </div>
-          <div className="grid content-start gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="ancho">Ancho (cm) <span className="text-xs font-normal text-muted">opcional</span></label>
-            <Input className={`${inputBase} ${touched.width && widthValid ? inputValid : inputNeutral}`} id="ancho" name="ancho" type="number" min="0.01" step="0.01" max="999999.99" placeholder="Opcional" value={widthValue} onChange={(event) => setWidthValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, width: true }))} aria-invalid={touched.width && !widthValid} aria-describedby="producto-ancho-feedback" />
-            <span id="producto-ancho-feedback"><FieldFeedback touched={touched.width} valid={widthValid} invalidText="Ingresa un valor mayor que cero o deja el campo vacío." validText={widthValue ? "Medida válida." : "Campo opcional."} /></span>
+          <div className="grid content-start gap-1.5">
+            <label className={labelClass} htmlFor="ancho">Ancho (cm){optionalTag}</label>
+            <Input id="ancho" name="ancho" type="number" min="0.01" step="0.01" max="999999.99" placeholder="—" value={widthValue} data-valid={touched.width && widthValid && Boolean(widthValue)} onChange={(event) => setWidthValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, width: true }))} aria-invalid={touched.width && !widthValid} aria-describedby="producto-ancho-feedback" />
+            <span id="producto-ancho-feedback"><FieldFeedback touched={touched.width} valid={widthValid} invalidText="Ingresa un valor mayor que cero o deja el campo vacío." /></span>
           </div>
-          <div className="grid content-start gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="profundidad">Profundidad (cm) <span className="text-xs font-normal text-muted">opcional</span></label>
-            <Input className={`${inputBase} ${touched.depth && depthValid ? inputValid : inputNeutral}`} id="profundidad" name="profundidad" type="number" min="0.01" step="0.01" max="999999.99" placeholder="Opcional" value={depthValue} onChange={(event) => setDepthValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, depth: true }))} aria-invalid={touched.depth && !depthValid} aria-describedby="producto-fondo-feedback" />
-            <span id="producto-fondo-feedback"><FieldFeedback touched={touched.depth} valid={depthValid} invalidText="Ingresa un valor mayor que cero o deja el campo vacío." validText={depthValue ? "Medida válida." : "Campo opcional."} /></span>
+          <div className="grid content-start gap-1.5">
+            <label className={labelClass} htmlFor="profundidad">Profundidad (cm){optionalTag}</label>
+            <Input id="profundidad" name="profundidad" type="number" min="0.01" step="0.01" max="999999.99" placeholder="—" value={depthValue} data-valid={touched.depth && depthValid && Boolean(depthValue)} onChange={(event) => setDepthValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, depth: true }))} aria-invalid={touched.depth && !depthValid} aria-describedby="producto-fondo-feedback" />
+            <span id="producto-fondo-feedback"><FieldFeedback touched={touched.depth} valid={depthValid} invalidText="Ingresa un valor mayor que cero o deja el campo vacío." /></span>
           </div>
-          <div className="product-field-full product-colors-editor col-span-full grid gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-4">
-            <div className="product-colors-heading flex flex-wrap items-start justify-between gap-3"><div className="grid gap-1"><label className="text-sm font-semibold text-ink" htmlFor="nuevo-color">Colores del producto</label><small className="text-xs leading-5 text-muted">Agrega Wengué, Rosado u otro color. Luego podrás registrar su stock en Inventario.</small></div><span className="text-xs text-muted">{colors.length}/20</span></div>
+
+          <div className="grid gap-2 rounded-xl border border-line bg-fresno/60 p-3 sm:col-span-3">
+            <div className="flex items-center justify-between gap-3">
+              <label className={labelClass} htmlFor="nuevo-color">Colores <span className="text-xs font-normal text-muted">· el stock por color se registra en Inventario</span></label>
+              <span className="text-xs text-muted">{colors.length}/20</span>
+            </div>
             <input id="colores" name="colores" type="hidden" value={colors.join("\n")} />
-            <div className="product-color-entry flex flex-col gap-2 sm:flex-row"><Input className="min-w-0 flex-1" id="nuevo-color" type="text" value={newColor} maxLength={40} placeholder="Ej. Wengué" onChange={(event) => { setNewColor(event.target.value); setColorMessage(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addColor(); } }} /><Button type="button" onClick={() => addColor()} disabled={!newColor.trim() || colors.length >= 20}>Agregar color</Button></div>
-            <div className="product-color-suggestions flex flex-wrap gap-2" aria-label="Colores sugeridos">{["Wengué", "Rosado", "Blanco", "Negro", "Nogal"].filter((suggestion) => !colors.some((color) => color.toLocaleLowerCase("es") === suggestion.toLocaleLowerCase("es"))).map((suggestion) => <Button key={suggestion} variant="outline" size="sm" type="button" onClick={() => addColor(suggestion)} disabled={colors.length >= 20}>+ {suggestion}</Button>)}</div>
-            {colorMessage && <small className="product-color-message text-xs font-medium text-red-700" role="status">{colorMessage}</small>}
-            <ul className="product-color-edit-list m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Colores agregados">{colors.map((color) => <li className="flex items-center gap-1 rounded-full border border-stone-200 bg-white py-1 pl-2 pr-1" key={color}><span className="product-color-chip text-xs font-medium text-stone-700">{color}</span><button className="rounded-full px-2 py-1 text-xs text-red-700 hover:bg-red-50" type="button" onClick={() => setColors((current) => current.filter((item) => item !== color))} aria-label={`Quitar color ${color}`}>Quitar</button></li>)}</ul>
+            <div className="flex gap-2">
+              <Input className="min-w-0 flex-1" id="nuevo-color" type="text" value={newColor} maxLength={40} placeholder="Ej. Wengué" onChange={(event) => { setNewColor(event.target.value); setColorMessage(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addColor(); } }} />
+              <button className={`${btnGhost} shrink-0`} type="button" onClick={() => addColor()} disabled={!newColor.trim() || colors.length >= 20}>Agregar</button>
+            </div>
+            <div className="flex flex-wrap gap-1.5" aria-label="Colores sugeridos">
+              {["Wengué", "Rosado", "Blanco", "Negro", "Nogal"].filter((suggestion) => !colors.some((color) => color.toLocaleLowerCase("es") === suggestion.toLocaleLowerCase("es"))).map((suggestion) => <button className={btnChip} key={suggestion} type="button" onClick={() => addColor(suggestion)} disabled={colors.length >= 20}>+ {suggestion}</button>)}
+            </div>
+            {colorMessage && <small className="text-xs font-medium text-mahogany" role="status">{colorMessage}</small>}
+            {colors.length > 0 && <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Colores agregados">{colors.map((color) => <li className="inline-flex items-center gap-1 rounded-full bg-oak/25 py-0.5 pl-2.5 pr-1 text-xs font-semibold text-walnut" key={color}>{color}<button className="grid size-5 place-items-center rounded-full border-0 bg-transparent text-walnut/70 transition-colors hover:bg-mahogany/10 hover:text-mahogany" type="button" onClick={() => setColors((current) => current.filter((item) => item !== color))} aria-label={`Quitar color ${color}`}>×</button></li>)}</ul>}
             {isEditing && <small className="text-xs text-muted">Si un color tiene stock o movimientos, primero ajusta su inventario antes de quitarlo.</small>}
           </div>
-          <div className="product-field-full col-span-full grid gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="descripcion">Descripción <span className="text-xs font-normal text-muted">opcional</span></label>
-            <Textarea id="descripcion" name="descripcion" rows={3} maxLength={5000} defaultValue={product?.descripcion ?? ""} />
+
+          <div className="grid gap-3 sm:col-span-3 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <label className={labelClass} htmlFor="descripcion">Descripción{optionalTag}</label>
+              <Textarea id="descripcion" name="descripcion" rows={2} maxLength={5000} defaultValue={product?.descripcion ?? ""} />
+            </div>
+            <div className="grid gap-1.5">
+              <label className={labelClass} htmlFor="caracteristicas">Características{optionalTag}</label>
+              <Textarea id="caracteristicas" name="caracteristicas" rows={2} maxLength={5000} placeholder="Materiales, acabados u otros detalles" defaultValue={product?.caracteristicas ?? ""} />
+            </div>
           </div>
-          <div className="product-field-full col-span-full grid gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="caracteristicas">Características <span className="text-xs font-normal text-muted">opcional</span></label>
-            <Textarea id="caracteristicas" name="caracteristicas" rows={3} maxLength={5000} placeholder="Materiales, acabados u otros detalles del producto" defaultValue={product?.caracteristicas ?? ""} />
-          </div>
-          <div className="product-field-full col-span-full grid gap-2">
-            <label className="text-sm font-medium text-stone-700" htmlFor="imagen">Imágenes <span className="text-xs font-normal text-muted">opcional · varias imágenes · máximo 10 MB por archivo</span></label>
-            <Input className="h-auto cursor-pointer py-2 file:mr-3 file:rounded-md file:border-0 file:bg-sage/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-sage" id="imagen" name="imagen" type="file" accept="image/*" multiple onChange={(event) => selectImages(event.target.files)} disabled={imageIsUploading || pending || transitionPending} />
+
+          <div className="grid gap-1.5 sm:col-span-3">
+            <label className={labelClass} htmlFor="imagen">Imágenes<span className="text-xs font-normal text-muted"> · opcional · máximo 10 MB por archivo</span></label>
+            <Input className="h-auto cursor-pointer py-1.5 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-sage/10 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-sage" id="imagen" name="imagen" type="file" accept="image/*" multiple onChange={(event) => selectImages(event.target.files)} disabled={imageIsUploading || pending || transitionPending} />
             <input type="hidden" name="imagenUrl" value={imageUrls[0] ?? ""} />
             <input type="hidden" name="imagenPublicId" value={imageIds[0] ?? ""} />
             <input type="hidden" name="imagenesUrl" value={JSON.stringify(imageUrls)} />
             <input type="hidden" name="imagenesPublicId" value={JSON.stringify(imageIds)} />
-            {imageStatus && <small className={`text-xs ${imageStatus.includes("correctamente") || imageStatus.includes("seleccionadas") || imageStatus.includes("seleccionada") ? "text-sage" : imageStatus.startsWith("Guardando") ? "text-muted" : "text-red-700"}`} role="status">{imageStatus}</small>}
-            {imageUrls.length + selectedPreviews.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[...imageUrls, ...selectedPreviews].map((url, index) => <img className="product-image-preview h-32 w-full rounded-lg border border-stone-200 bg-stone-50 object-contain" src={url} alt={`Vista previa ${index + 1} del producto`} key={`${url}-${index}`} />)}</div>}
+            {imageStatus && <small className={`text-xs ${imageOk ? "text-olive" : imageStatus.startsWith("Guardando") ? "text-muted" : "text-mahogany"}`} role="status">{imageStatus}</small>}
+            {imageUrls.length + selectedPreviews.length > 0 && <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{[...imageUrls, ...selectedPreviews].map((url, index) => <img className="h-20 w-full rounded-lg border border-line bg-fresno object-contain" src={url} alt={`Vista previa ${index + 1} del producto`} key={`${url}-${index}`} />)}</div>}
           </div>
         </div>
 
         {onSuccess ? <ToastMessage state={state.status === "error" ? state : { status: "idle", message: "" }} /> : <ToastRedirect state={state} href="/productos" />}
         {!onSuccess && state.status === "success" && (
-          <Link className="success-list-link mt-3 inline-flex text-sm font-medium text-sage underline-offset-4 hover:underline" href="/productos">Volver a la lista de productos</Link>
+          <Link className="mt-3 inline-flex text-sm font-semibold text-sage underline-offset-4 hover:underline" href="/productos">Volver a la lista de productos</Link>
         )}
 
-        <div className="product-form-footer mt-6 flex flex-col-reverse justify-end gap-3 border-t border-stone-200 pt-5 sm:flex-row sm:items-center">
+        <div className="sticky bottom-0 -mx-4 mt-4 flex flex-col-reverse justify-end gap-2 border-t border-line bg-ivory px-4 py-3 sm:-mx-5 sm:flex-row sm:items-center sm:px-5">
           {onCancel ? (
-            <Button variant="outline" type="button" onClick={onCancel}>Cancelar</Button>
+            <button className={btnGhost} type="button" onClick={onCancel}>Cancelar</button>
           ) : (
-            <Link className="inline-flex min-h-10 items-center justify-center rounded-md border border-stone-300 bg-white px-4 text-sm font-medium text-stone-700 transition hover:bg-stone-50" href="/productos">Cancelar</Link>
+            <Link className={btnGhost} href="/productos">Cancelar</Link>
           )}
-          <Button className="min-w-40 bg-sage hover:bg-walnut" type="submit" disabled={pending || imageIsUploading || isSubmitting || transitionPending}>
-            {imageIsUploading ? "Guardando imágenes…" : pending || isSubmitting || transitionPending ? "Guardando…" : isEditing ? "Guardar cambios" : "Registrar producto"}
-          </Button>
+          <button className={btnPrimary} type="submit" disabled={busy}>
+            {imageIsUploading ? "Guardando imágenes…" : busy ? "Guardando…" : isEditing ? "Guardar cambios" : "Registrar producto"}
+          </button>
         </div>
       </form>
     </section>

@@ -15,8 +15,7 @@ import { clientDocumentLabel } from "@/lib/client-document";
 type ClientRow = ClientDetailsValues;
 
 const btnPrimary = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2";
-const controlClass = "h-10 min-w-0 rounded-[9px] border border-[#d9d0bd] bg-white text-[13px] text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-2 focus:ring-sage/20";
-const iconBtn = "grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+const controlClass = "h-10 min-w-0 rounded-[9px] border border-[#d9d0bd] bg-transparent text-[13px] text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-2 focus:ring-sage/20";const iconBtn = "grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
 
 export function ClientsTable({ clients }: { clients: ClientRow[] }) {
   const router = useRouter();
@@ -99,8 +98,7 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
         </div>
         {addButton}
       </div>
-      <div className="flex flex-col gap-2 rounded-card border border-line bg-ivory p-3 shadow-card lg:flex-row lg:items-center" role="search" aria-label="Filtros de clientes">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex flex-col gap-2 rounded-card border border-line bg-ivory p-3 shadow-card lg:flex-row lg:items-center" role="search" aria-label="Filtros de clientes">        <div className="relative min-w-0 flex-1">
           <label className="sr-only" htmlFor="client-search">Buscar cliente</label>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} aria-hidden="true" />
           <Input
@@ -200,7 +198,7 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
         </div>
       )}
 
-      {activeClient && <ClientDetailsDialog client={activeClient} onClose={closeClientDetails} onDelete={requestClientDelete} />}
+      {activeClient && <ClientDetailsDialog client={activeClient} onClose={closeClientDetails} />}
       <ConfirmDialog
         open={Boolean(clientToDelete)}
         title="Eliminar Cliente"

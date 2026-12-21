@@ -2,10 +2,10 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { ChevronRight, ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react";
 import { StockAlertBell, type StockAlertItem } from "@/components/stock-alert-bell";
 
-export function ModuleLayoutShell({ sidebar, title, role, profileName, initials, content, stockAlerts, stockAlertCount }: { sidebar: ReactNode; title: string; role: string; profileName: string; initials: string; content: ReactNode; stockAlerts: StockAlertItem[]; stockAlertCount: number }) {
+export function ModuleLayoutShell({ sidebar, role, profileName, initials, content, stockAlerts, stockAlertCount }: { sidebar: ReactNode; title: string; role: string; profileName: string; initials: string; content: ReactNode; stockAlerts: StockAlertItem[]; stockAlertCount: number }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -77,11 +77,7 @@ export function ModuleLayoutShell({ sidebar, title, role, profileName, initials,
           >
             <Menu className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
           </button>
-          <nav className="flex min-w-0 flex-1 items-center gap-1.5 text-sm" aria-label="Ubicación">
-            <span className="hidden text-muted sm:inline">Mueblería</span>
-            <ChevronRight className="hidden size-3.5 text-muted/60 sm:block" strokeWidth={2} aria-hidden="true" />
-            <span className="truncate font-semibold text-ink">{title}</span>
-          </nav>
+          <div className="min-w-0 flex-1" aria-hidden="true" />
           <div className="flex shrink-0 items-center gap-3">
             <StockAlertBell alerts={stockAlerts} count={stockAlertCount} />
             <span className="hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
