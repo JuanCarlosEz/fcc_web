@@ -38,8 +38,8 @@ const initialState: ProductFormState = { status: "idle", message: "" };
 const labelClass = "text-[13px] font-semibold leading-5 text-ink/80";
 const optionalTag = <span className="text-xs font-normal text-muted"> · opcional</span>;
 const btnPrimary = "inline-flex min-h-10 min-w-36 items-center justify-center rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
-const btnGhost = "inline-flex min-h-10 items-center justify-center rounded-[9px] border border-line bg-ivory px-4 text-[13px] font-semibold text-ink no-underline transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
-const btnChip = "inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-ivory px-3 text-xs font-semibold text-ink/80 transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage disabled:cursor-not-allowed disabled:opacity-50";
+const btnGhost = "inline-flex min-h-10 items-center justify-center rounded-[9px] border border-[#d5dae0] bg-white px-4 text-[13px] font-semibold text-ink no-underline transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+const btnChip = "inline-flex min-h-8 items-center gap-1 rounded-full border border-[#d5dae0] bg-white px-3 text-xs font-semibold text-ink/80 transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage disabled:cursor-not-allowed disabled:opacity-50";
 
 function isValidDecimal(value: string, required: boolean, max: number) {
   if (!value.trim()) return !required;
@@ -205,7 +205,7 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
         <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-3">
           <div className="grid content-start gap-1.5">
             <label className={labelClass} htmlFor="codigo">Código</label>
-            <Input className="cursor-not-allowed select-none font-mono text-muted read-only:bg-fresno" id="codigo" name="codigo" type="text" minLength={2} maxLength={40} pattern="[A-Za-z0-9_-]+" defaultValue={product?.codigo ?? suggestedCode ?? ""} readOnly required tabIndex={-1} aria-describedby="codigo-ayuda" onCopy={(event) => event.preventDefault()} onCut={(event) => event.preventDefault()} onPaste={(event) => event.preventDefault()} />
+            <Input className="cursor-not-allowed select-none font-mono text-muted read-only:bg-[#f3f4f6]" id="codigo" name="codigo" type="text" minLength={2} maxLength={40} pattern="[A-Za-z0-9_-]+" defaultValue={product?.codigo ?? suggestedCode ?? ""} readOnly required tabIndex={-1} aria-describedby="codigo-ayuda" onCopy={(event) => event.preventDefault()} onCut={(event) => event.preventDefault()} onPaste={(event) => event.preventDefault()} />
             {!isEditing && <small className="text-xs text-muted" id="codigo-ayuda">Se confirma al guardar.</small>}
           </div>
           <div className="grid content-start gap-1.5 sm:col-span-2">
@@ -229,7 +229,7 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
           </div>
           <div className="grid content-start gap-1.5">
             <label className={labelClass} htmlFor="stock">Stock <span className="text-xs font-normal text-muted">unidades</span></label>
-            <Input className="read-only:cursor-not-allowed read-only:bg-fresno" id="stock" name="stock" type="number" min="0" max="99999999" step="1" value={stockValue} data-valid={touched.stock && stockValid} onChange={(event) => setStockValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, stock: true }))} aria-invalid={touched.stock && !stockValid} aria-describedby="producto-stock-feedback" readOnly={isEditing} required />
+            <Input className="read-only:cursor-not-allowed read-only:bg-[#f3f4f6]" id="stock" name="stock" type="number" min="0" max="99999999" step="1" value={stockValue} data-valid={touched.stock && stockValid} onChange={(event) => setStockValue(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, stock: true }))} aria-invalid={touched.stock && !stockValid} aria-describedby="producto-stock-feedback" readOnly={isEditing} required />
             <small className="text-xs leading-4 text-muted">{isEditing ? "Se modifica desde Inventario." : "Con colores, se asigna al primero."}</small>
             <span id="producto-stock-feedback"><FieldFeedback touched={touched.stock} valid={stockValid} invalidText="Ingresa un entero de 0 a 99,999,999." /></span>
           </div>
@@ -250,7 +250,7 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
             <span id="producto-fondo-feedback"><FieldFeedback touched={touched.depth} valid={depthValid} invalidText="Ingresa un valor mayor que cero o deja el campo vacío." /></span>
           </div>
 
-          <div className="grid gap-2 rounded-xl border border-line bg-fresno/60 p-3 sm:col-span-3">
+          <div className="grid gap-2 rounded-lg border border-line bg-[#f8f9fa] p-3 sm:col-span-3">
             <div className="flex items-center justify-between gap-3">
               <label className={labelClass} htmlFor="nuevo-color">Colores <span className="text-xs font-normal text-muted">· el stock por color se registra en Inventario</span></label>
               <span className="text-xs text-muted">{colors.length}/20</span>
@@ -264,7 +264,7 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
               {["Wengué", "Rosado", "Blanco", "Negro", "Nogal"].filter((suggestion) => !colors.some((color) => color.toLocaleLowerCase("es") === suggestion.toLocaleLowerCase("es"))).map((suggestion) => <button className={btnChip} key={suggestion} type="button" onClick={() => addColor(suggestion)} disabled={colors.length >= 20}>+ {suggestion}</button>)}
             </div>
             {colorMessage && <small className="text-xs font-medium text-mahogany" role="status">{colorMessage}</small>}
-            {colors.length > 0 && <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Colores agregados">{colors.map((color) => <li className="inline-flex items-center gap-1 rounded-full bg-oak/25 py-0.5 pl-2.5 pr-1 text-xs font-semibold text-walnut" key={color}>{color}<button className="grid size-5 place-items-center rounded-full border-0 bg-transparent text-walnut/70 transition-colors hover:bg-mahogany/10 hover:text-mahogany" type="button" onClick={() => setColors((current) => current.filter((item) => item !== color))} aria-label={`Quitar color ${color}`}>×</button></li>)}</ul>}
+            {colors.length > 0 && <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Colores agregados">{colors.map((color) => <li className="inline-flex items-center gap-1 rounded-full bg-[#e6eef2] py-0.5 pl-2.5 pr-1 text-xs font-semibold text-sage" key={color}>{color}<button className="grid size-5 place-items-center rounded-full border-0 bg-transparent text-sage/70 transition-colors hover:bg-mahogany/10 hover:text-mahogany" type="button" onClick={() => setColors((current) => current.filter((item) => item !== color))} aria-label={`Quitar color ${color}`}>×</button></li>)}</ul>}
             {isEditing && <small className="text-xs text-muted">Si un color tiene stock o movimientos, primero ajusta su inventario antes de quitarlo.</small>}
           </div>
 
@@ -287,7 +287,7 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
             <input type="hidden" name="imagenesUrl" value={JSON.stringify(imageUrls)} />
             <input type="hidden" name="imagenesPublicId" value={JSON.stringify(imageIds)} />
             {imageStatus && <small className={`text-xs ${imageOk ? "text-olive" : imageStatus.startsWith("Guardando") ? "text-muted" : "text-mahogany"}`} role="status">{imageStatus}</small>}
-            {imageUrls.length + selectedPreviews.length > 0 && <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{[...imageUrls, ...selectedPreviews].map((url, index) => <img className="h-20 w-full rounded-lg border border-line bg-fresno object-contain" src={url} alt={`Vista previa ${index + 1} del producto`} key={`${url}-${index}`} />)}</div>}
+            {imageUrls.length + selectedPreviews.length > 0 && <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{[...imageUrls, ...selectedPreviews].map((url, index) => <img className="h-20 w-full rounded-lg border border-line bg-[#f8f9fa] object-contain" src={url} alt={`Vista previa ${index + 1} del producto`} key={`${url}-${index}`} />)}</div>}
           </div>
         </div>
 
@@ -296,7 +296,7 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
           <Link className="mt-3 inline-flex text-sm font-semibold text-sage underline-offset-4 hover:underline" href="/productos">Volver a la lista de productos</Link>
         )}
 
-        <div className="sticky bottom-0 -mx-4 mt-4 flex flex-col-reverse justify-end gap-2 border-t border-line bg-ivory px-4 py-3 sm:-mx-5 sm:flex-row sm:items-center sm:px-5">
+        <div className="sticky bottom-0 -mx-4 mt-4 flex flex-col-reverse justify-end gap-2 border-t border-line bg-white px-4 py-3 sm:-mx-5 sm:flex-row sm:items-center sm:px-5">
           {onCancel ? (
             <button className={btnGhost} type="button" onClick={onCancel}>Cancelar</button>
           ) : (

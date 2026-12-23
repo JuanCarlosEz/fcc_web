@@ -89,7 +89,7 @@ function ProductFormDialog({ product, suggestedCode, categories, trigger, trigge
                 <h2 className="m-0 text-base font-semibold tracking-tight text-ink" id="product-form-dialog-title">{title}</h2>
                 <p className="m-0 mt-0.5 truncate text-xs text-muted">{description}</p>
               </div>
-              <button className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-fresno hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={close} aria-label="Cerrar formulario">
+              <button className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-[#f3f4f6] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={close} aria-label="Cerrar formulario">
                 <X className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </header>
@@ -115,7 +115,7 @@ export function ProductCreateDialog({ suggestedCode, categories, successRedirect
   );
 }
 
-export function ProductEditDialog({ product, categories, triggerClass = "inline-flex min-h-9 items-center justify-center rounded-[9px] border border-line bg-ivory px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-fresno", triggerContent = "Editar" }: { product: ProductFormValues; categories: ProductCategoryOption[]; triggerClass?: string; triggerContent?: ReactNode }) {
+export function ProductEditDialog({ product, categories, triggerClass = "inline-flex min-h-9 items-center justify-center rounded-[9px] border border-[#d5dae0] bg-white px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-[#f3f4f6]", triggerContent = "Editar" }: { product: ProductFormValues; categories: ProductCategoryOption[]; triggerClass?: string; triggerContent?: ReactNode }) {
   return (
     <ProductFormDialog
       product={product}

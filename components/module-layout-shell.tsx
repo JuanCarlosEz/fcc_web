@@ -68,7 +68,7 @@ export function ModuleLayoutShell({ sidebar, role, profileName, initials, conten
       )}
 
       <main className="min-w-0 flex-1">
-        <header className="sticky top-2 z-20 flex h-16 items-center gap-3 rounded-2xl border border-line/70 bg-ivory/90 px-4 shadow-card backdrop-blur-md sm:px-5 md:top-3 print:hidden">
+        <header className="sticky top-2 z-20 flex h-16 items-center gap-3 rounded-xl border border-line/70 bg-ivory/90 px-4 shadow-card backdrop-blur-md sm:px-5 md:top-3 print:hidden">
           <button
             className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-ivory text-ink/70 transition-colors hover:bg-fresno hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage md:hidden"
             type="button"

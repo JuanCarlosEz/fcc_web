@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 export type ProductCategoryOption = { id: string; nombre: string };
 
 const btnPrimary = "inline-flex min-h-10 shrink-0 items-center justify-center rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage disabled:cursor-not-allowed disabled:opacity-60";
-const btnGhost = "inline-flex min-h-10 shrink-0 items-center justify-center rounded-[9px] border border-line bg-ivory px-3 text-xs font-semibold text-ink transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+const btnGhost = "inline-flex min-h-10 shrink-0 items-center justify-center rounded-[9px] border border-[#d5dae0] bg-white px-3 text-xs font-semibold text-ink transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
 
 export function ProductCategoryManager({ categories }: { categories: ProductCategoryOption[] }) {
   const router = useRouter();
@@ -51,7 +51,7 @@ export function ProductCategoryManager({ categories }: { categories: ProductCate
             <h2 className="m-0 text-base font-semibold tracking-tight text-ink" id="category-dialog-title">Categorías de productos</h2>
             <p className="m-0 mt-0.5 text-xs text-muted">Agrega categorías o cambia sus nombres.</p>
           </div>
-          <button type="button" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-fresno hover:text-ink" onClick={() => setOpen(false)} aria-label="Cerrar">
+          <button type="button" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-[#f3f4f6] hover:text-ink" onClick={() => setOpen(false)} aria-label="Cerrar">
             <X className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </header>
@@ -73,13 +73,13 @@ export function ProductCategoryManager({ categories }: { categories: ProductCate
                 </div>
               ) : <>
                 <span className="min-w-0 flex-1 truncate font-semibold text-ink">{category.nombre}</span>
-                <button className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-oak/30 hover:text-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" title="Editar" aria-label={`Editar ${category.nombre}`} onClick={() => { setEditingId(category.id); setEditingName(category.nombre); }}>
+                <button className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-[#e6eef2] hover:text-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" title="Editar" aria-label={`Editar ${category.nombre}`} onClick={() => { setEditingId(category.id); setEditingName(category.nombre); }}>
                   <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </>}
             </div>
           ))}
-          {categories.length === 0 && <p className="m-0 rounded-xl bg-fresno p-4 text-center text-[13px] text-muted">No hay categorías registradas.</p>}
+          {categories.length === 0 && <p className="m-0 rounded-lg bg-[#f8f9fa] p-4 text-center text-[13px] text-muted">No hay categorías registradas.</p>}
         </div>
       </section>
     </div>

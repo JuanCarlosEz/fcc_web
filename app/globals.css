@@ -4,19 +4,19 @@
 @theme {
   --color-walnut: #5b4128;
   --color-oak: #c8a272;
-  --color-fresno: #f4efe6;
-  --color-ivory: #fffdf8;
+  --color-fresno: #f3f1ec;
+  --color-ivory: #ffffff;
   --color-ink: #1c2428;
   --color-muted: #667073;
   --color-sage: #1f4e5f;
   --color-sage-dark: #173d4b;
   --color-olive: #6b7a3a;
   --color-brass: #a8763e;
-  --color-line: #e4ddcc;
-  --color-field: #f4efe6;
+  --color-line: #e5e7eb;
+  --color-field: #f3f1ec;
   --color-mahogany: #8a3b2c;
   --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --radius-card: 14px;
+  --radius-card: 8px;
   --shadow-card: 0 1px 2px rgba(28,36,40,.05), 0 6px 20px rgba(28,36,40,.06);
 }
 
@@ -35,7 +35,7 @@
     --ivory: var(--color-ivory);
     --brass: var(--color-brass);
     --olive: var(--color-olive);
-    --radius-card: 14px;
+    --radius-card: 8px;
     --radius-control: 9px;
     --field: var(--color-field);
     --shadow-card: 0 1px 2px rgba(28,36,40,.05), 0 6px 20px rgba(28,36,40,.06);
@@ -1161,11 +1161,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline
 
 /* 3 · Tablas */
 .users-table th, .products-table th, .sales-table th, .pedidos-table th, .quotes-table th, .supplier-table th, .inventory-table th, .cash-table th, .report-table th {
-  padding: 12px 16px; border-bottom: 1px solid var(--line); background: #f8f5ef; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  padding: 12px 16px; border-bottom: 1px solid var(--line); background: #f8f9fa; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .users-table td, .products-table td, .sales-table td, .pedidos-table td, .quotes-table td, .supplier-table td, .inventory-table td, .cash-table td, .report-table td {
-  padding: 14px 16px; border-bottom: 1px solid #f0ebe1; color: #4a443c; font-size: 13px; }
-.users-table tbody tr:hover, .products-table tbody tr:hover, .sales-table tbody tr:hover, .pedidos-table tbody tr:hover, .quotes-table tbody tr:hover, .inventory-table tbody tr:hover, .supplier-table tbody tr:hover { background: #faf7f1; }
-.product-code, .sales-code, .pedidos-code { background: #f3eee4; color: #6a5a45; font-size: 11px; }
+  padding: 14px 16px; border-bottom: 1px solid #eef0f2; color: #4a443c; font-size: 13px; }
+.users-table tbody tr:hover, .products-table tbody tr:hover, .sales-table tbody tr:hover, .pedidos-table tbody tr:hover, .quotes-table tbody tr:hover, .inventory-table tbody tr:hover, .supplier-table tbody tr:hover { background: #f8f9fa; }
+.product-code, .sales-code, .pedidos-code { background: #f1f3f5; color: #6a5a45; font-size: 11px; }
 
 /* 4 · Formularios */
 .field-group label, .user-filter label, .sales-filters > label, .report-filters label, .cash-filters label, .cash-expense-form label, .quote-form label, .quote-filters label,
@@ -1174,8 +1174,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline
 .report-filters input, .report-filters select, .cash-filters input, .cash-filters select, .cash-expense-form input, .cash-expense-form select, .quote-form input, .quote-form select,
 .quote-filters input, .quote-filters select, .quote-line input, .quote-line select, .supplier-form input:not([type="checkbox"]), .inventory-restock-form input, .inventory-restock-form select,
 .pedido-form input, .pedido-form select, .pedidos-filters select, .sale-form select, .sale-line-quantity input, .sale-calculation-grid input, .sale-line-color select {
-  height: 40px; min-height: 40px; padding: 0 12px; border: 1px solid #ddd6c9; border-radius: var(--radius-control); background: #fff; color: var(--ink); font-size: 13px; }
-.field-group textarea, .quote-form textarea, .pedido-form textarea { height: auto; min-height: 84px; padding: 10px 12px; border: 1px solid #ddd6c9; border-radius: var(--radius-control); background: #fff; font-size: 13px; }
+  height: 40px; min-height: 40px; padding: 0 12px; border: 1px solid #d5dae0; border-radius: var(--radius-control); background: #fff; color: var(--ink); font-size: 13px; }
+.field-group textarea, .quote-form textarea, .pedido-form textarea { height: auto; min-height: 84px; padding: 10px 12px; border: 1px solid #d5dae0; border-radius: var(--radius-control); background: #fff; font-size: 13px; }
 .field-group input[type="file"] { height: auto; padding: 8px; }
 .login-form input { height: 44px; }
 
@@ -1184,8 +1184,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline
   height: auto; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-control); background: var(--green); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 1px 2px rgba(43,31,22,.14); }
 .primary-button:hover:not(:disabled), .add-user-button:hover, .sales-filter-actions button:hover, .cash-filter-button:hover, .report-filters button:hover, .quote-filters button:hover { background: var(--green-dark); }
 .client-edit-button, .signout-button, .quote-add-line, .sale-add-line-button, .receipt-actions button, .report-export-actions button, .quote-print-button, .advance-receipt-actions button,
-.inventory-panel-toggle, .transaction-form-cancel, .user-status-button.activate { min-height: 36px; border: 1px solid #ddd6c9; border-radius: var(--radius-control); background: #fff; color: #4a443c; font-size: 12px; font-weight: 600; }
-.client-edit-button:hover, .quote-add-line:hover, .sale-add-line-button:hover, .report-export-actions button:hover { background: #f8f5ef; }
+.inventory-panel-toggle, .transaction-form-cancel, .user-status-button.activate { min-height: 36px; border: 1px solid #d5dae0; border-radius: var(--radius-control); background: #fff; color: #4a443c; font-size: 12px; font-weight: 600; }
+.client-edit-button:hover, .quote-add-line:hover, .sale-add-line-button:hover, .report-export-actions button:hover { background: #f8f9fa; }
 .client-delete-button, .sale-remove-line-button, .quote-remove-line, .user-status-button.deactivate { min-height: 36px; border: 1px solid #ecd6d1; border-radius: var(--radius-control); background: #fbf1ee; color: #9a4538; font-size: 12px; font-weight: 600; }
 
 /* 6 · Etiquetas de estado */
@@ -1215,76 +1215,38 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline
   .users-table-wrap, .products-table-wrap, .sales-table-wrap, .pedidos-table-wrap, .quotes-table-wrap { border: 0; background: transparent; box-shadow: none; }
   .users-table td::before, .products-table td::before, .sales-table td::before, .pedidos-table td::before, .quotes-table td::before,
   .supplier-table td::before, .inventory-table td::before, .cash-table td::before, .report-table td::before { font-size: 10px; }
- }
 }
-/* Desplegables: estado cerrado */
-select:not([multiple]) {
-  appearance: none;
-  cursor: pointer;
-  padding-right: 2.25rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right .7rem center;
-  background-size: 1rem;
 }
+/* Desplegables */
+select:not([multiple]) { appearance: none; cursor: pointer; background-image: none; padding-right: .75rem; }
+select::-ms-expand { display: none; }
 
-/* Desplegables: lista personalizada (Chrome y Edge 135 o superior) */
-/* Desplegables: lista personalizada */
+/* Lista personalizada (Chrome y Edge 135 o superior) */
 @supports (appearance: base-select) {
-  select:not([multiple]),
+  select:not([multiple]), ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
   ::picker(select) {
-    appearance: base-select;
+    margin-top: 6px; padding: 5px; border: 1px solid var(--color-line); border-radius: 8px;
+    background: var(--color-ivory); box-shadow: 0 12px 32px rgba(28,36,40,.14);
+    transition: opacity .15s ease, transform .15s ease, overlay .15s allow-discrete, display .15s allow-discrete;
   }
-
-  select:not([multiple]) {
-    background-image: none;
-    padding-right: .75rem;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-  }
-
-  select::picker-icon {
-    color: var(--color-muted);
-    transition: rotate .2s ease;
-  }
-
-  select:open::picker-icon {
-    rotate: 180deg;
-  }
-
-  ::picker(select) {
-    margin-top: 6px;
-    padding: 6px;
-    border: 1px solid var(--color-line);
-    border-radius: 12px;
-    background: var(--color-ivory);
-    box-shadow: 0 18px 50px rgba(28,36,40,.18);
-  }
-
-  select option {
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-size: 13px;
-    color: var(--color-ink);
-  }
-
-  select option:hover,
-  select option:focus-visible {
-    background: color-mix(in srgb, var(--color-sage) 8%, transparent);
-  }
-
-  select option:checked {
-    background: color-mix(in srgb, var(--color-sage) 12%, transparent);
-    color: var(--color-sage);
-    font-weight: 600;
-  }
-
-  select option:disabled {
-    color: var(--color-muted);
-  }
-
-  select option::checkmark {
-    color: var(--color-olive);
-  }
+  ::picker(select) { opacity: 1; transform: none; }
+  @starting-style { ::picker(select) { opacity: 0; transform: translateY(-4px); } }
+  select option { padding: 7px 10px; border-radius: 6px; font-size: 13px; color: var(--color-ink); transition: background .12s ease; }
+  select option:hover, select option:focus-visible { background: color-mix(in srgb, var(--color-sage) 8%, transparent); }
+  select option:checked { background: color-mix(in srgb, var(--color-sage) 10%, transparent); color: var(--color-sage); font-weight: 600; }
+  select option:disabled { color: var(--color-muted); }
+  select option::checkmark { color: var(--color-sage); }
 }
+/* Campos: texto y placeholder centrados verticalmente (definitivo) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+select:not([multiple]) {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1.25;
+}
+select:not([multiple]) { display: flex; align-items: center; }
+select:not([multiple]) selectedcontent { display: flex; align-items: center; }
+input::placeholder { line-height: normal; }
+input[type="date"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit-fields-wrapper { padding-block: 0; } 

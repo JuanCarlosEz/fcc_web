@@ -20,23 +20,21 @@ function KpiCard({
   label, value, hint, tone = "sage", icon,
 }: {
   label: string; value: string; hint?: string;
-  tone?: "sage" | "brass" | "mahogany" | "walnut" | "olive"; icon: ModuleIconName;
+  tone?: "sage" | "alert" | "ok"; icon: ModuleIconName;
 }) {
-  const tones: Record<string, string> = {
-    sage: "bg-sage/10 text-sage",
-    brass: "bg-brass/10 text-brass",
-    mahogany: "bg-mahogany/10 text-mahogany",
-    walnut: "bg-oak/30 text-walnut",
-    olive: "bg-olive/10 text-olive",
-  };
+  const styles = {
+    sage: { card: "border-line bg-ivory", icon: "bg-sage/10 text-sage", value: "text-ink" },
+    alert: { card: "border-mahogany/30 bg-mahogany/[.05]", icon: "bg-mahogany text-white", value: "text-mahogany" },
+    ok: { card: "border-olive/30 bg-olive/[.06]", icon: "bg-olive text-white", value: "text-olive" },
+  }[tone];
   return (
-    <div className="animate-fade-up flex min-w-0 items-center justify-between gap-3 rounded-card border border-line bg-ivory px-3.5 py-3 shadow-card">
+    <div className={`animate-fade-up flex min-w-0 items-center justify-between gap-3 rounded-card border px-3.5 py-3 shadow-card ${styles.card}`}>
       <div className="min-w-0">
         <p className="m-0 text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{label}</p>
-        <p className="m-0 mt-0.5 truncate text-xl font-semibold leading-tight tracking-tight text-ink tabular-nums">{value}</p>
+        <p className={`m-0 mt-0.5 truncate text-xl font-semibold leading-tight tracking-tight tabular-nums ${styles.value}`}>{value}</p>
         {hint && <p className="m-0 truncate text-xs text-muted">{hint}</p>}
       </div>
-      <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tones[tone]}`}>
+      <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${styles.icon}`}>
         <ModuleIcon name={icon} className="size-[18px]" />
       </span>
     </div>
@@ -147,17 +145,17 @@ export default async function InicioPage() {
       { label: "Ingresar reposición", description: "Actualizar existencias", href: "/inventario#reposicion", icon: "inventory" as const },
     ] : []),
   ];
-  const btnPrimary = "inline-flex min-h-10 items-center justify-center rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2";
-  const btnGhost = "inline-flex min-h-10 items-center justify-center rounded-[9px] border border-line bg-ivory px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+  const btnPrimary = "inline-flex min-h-10 items-center justify-center rounded-md bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2";
+  const btnGhost = "inline-flex min-h-10 items-center justify-center rounded-md border border-line bg-ivory px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
   const renderQuickLink = (item: QuickLink, variant: "main" | "list") => {
     const cardClass =
       variant === "main"
-        ? "group flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-sage/[.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
+        ? "group flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-sage/[.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage"
         : "group flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
 
     const content = variant === "main" ? (
       <>
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sage text-white">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-sage text-white">
           <ModuleIcon name={item.icon} className="size-5" />
         </span>
         <span className="grid min-w-0 flex-1">
@@ -168,7 +166,7 @@ export default async function InicioPage() {
       </>
     ) : (
       <>
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-oak/25 text-walnut">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sage/10 text-sage">
           <ModuleIcon name={item.icon} className="size-[18px]" />
         </span>
         <span className="grid min-w-0 flex-1">
@@ -207,17 +205,17 @@ export default async function InicioPage() {
 
   return (
     <ModulePage title="Inicio" activeHref="/inicio" hidePageHeading>
-      <div className="grid gap-4">
+      <div className="grid gap-2.5">
 
 
-        <section aria-label="Resumen del día" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard icon="sales" label="Ventas hoy" value={String(todaySales._count._all)} hint={isAdmin ? "registradas en el día" : "tuyas hoy"} tone="sage" />
-          <KpiCard icon="cash" label="Monto hoy" value={money(Number(todaySales._sum.total ?? 0))} hint={isAdmin ? "total facturado hoy" : "facturado por ti hoy"} tone="walnut" />
-          <KpiCard icon="clients" label="Clientes" value={String(clients.length)} hint="en el catálogo" tone="brass" />
-          <KpiCard icon="inventory" label="Stock bajo" value={String(lowStockCount)} hint={lowStockCount > 0 ? "productos por reponer" : "todo en orden"} tone={lowStockCount > 0 ? "mahogany" : "olive"} />
+      <section aria-label="Resumen del día" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <KpiCard icon="sales" label="Ventas hoy" value={String(todaySales._count._all)} hint={isAdmin ? "registradas en el día" : "tuyas hoy"} />
+          <KpiCard icon="cash" label="Monto hoy" value={money(Number(todaySales._sum.total ?? 0))} hint={isAdmin ? "total facturado hoy" : "facturado por ti hoy"} />
+          <KpiCard icon="clients" label="Clientes" value={String(clients.length)} hint="en el catálogo" />
+          <KpiCard icon="inventory" label="Stock bajo" value={String(lowStockCount)} hint={lowStockCount > 0 ? "productos por reponer" : "todo en orden"} tone={lowStockCount > 0 ? "alert" : "ok"} />
         </section>
 
-        <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="grid items-stretch gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
           <section className="min-w-0 rounded-card border border-line bg-ivory p-2 shadow-card" aria-labelledby="primary-heading">
             <h2 id="primary-heading" className="m-0 px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[.14em] text-muted">Acciones principales</h2>
             <nav className="grid gap-0.5" aria-label="Acciones principales">
@@ -233,8 +231,8 @@ export default async function InicioPage() {
           </section>
         </div>
 
-        <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-          <section className="min-w-0 rounded-card border border-line bg-ivory p-4 shadow-card" aria-labelledby="recent-sales-heading">
+        <div className="grid min-w-0 gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <section className="min-w-0 rounded-card border border-line bg-ivory p-3 shadow-card" aria-labelledby="recent-sales-heading">
             <header className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="recent-sales-heading" className="m-0 mt-1 text-[17px] font-semibold tracking-tight text-ink">Ventas recientes</h2>
@@ -249,7 +247,7 @@ export default async function InicioPage() {
                   const inicial = sale.cliente.nombreRazonSocial.trim().charAt(0).toUpperCase();
                   return (
                     <li key={sale.id} className="animate-fade-up grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-line/70 px-1 py-2 transition-colors last:border-0 hover:bg-fresno/60" style={{ animationDelay: `${idx * 45}ms` }}>
-                      <span className="grid size-9 place-items-center rounded-full bg-oak/30 text-xs font-semibold text-walnut" aria-hidden="true">{inicial}</span>
+                      <span className="grid size-9 place-items-center rounded-full bg-sage/10 text-xs font-semibold text-sage" aria-hidden="true">{inicial}</span>
                       <div className="grid min-w-0 gap-0.5">
                         <strong className="truncate text-[13px] font-semibold text-ink">{sale.cliente.nombreRazonSocial}</strong>
                         <small className="truncate text-xs text-muted">{sale.codigo} · {new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" }).format(sale.creadoEn)}</small>
@@ -260,8 +258,8 @@ export default async function InicioPage() {
                 })}
               </ol>
             ) : (
-              <div className="mt-4 grid min-h-40 place-items-center gap-3 rounded-xl border border-dashed border-line px-4 py-6 text-center">
-                <span className="grid size-11 place-items-center rounded-xl bg-oak/30 text-walnut" aria-hidden="true"><ModuleIcon name="sales" className="size-5" /></span>
+              <div className="mt-4 grid min-h-40 place-items-center gap-3 rounded-lg border border-dashed border-line px-4 py-6 text-center">
+                <span className="grid size-11 place-items-center rounded-lg bg-sage/10 text-sage" aria-hidden="true"><ModuleIcon name="sales" className="size-5" /></span>
                 <div>
                   <strong className="block text-sm font-semibold text-ink">Aún no hay ventas</strong>
                   <p className="m-0 mt-1 text-xs text-muted">Cuando registres una venta, aparecerá aquí.</p>
@@ -272,12 +270,12 @@ export default async function InicioPage() {
           </section>
 
           {isAdmin ? (
-            <section className="grid content-start gap-2 rounded-card border border-line bg-ivory p-5 shadow-card" aria-labelledby="stock-alert-heading">
+            <section className="grid content-start gap-1.5 rounded-card border border-line bg-ivory p-3 shadow-card" aria-labelledby="stock-alert-heading">
               <header className="flex items-start justify-between gap-3">
                 <div>
                   <h2 id="stock-alert-heading" className="m-0 mt-1 text-[17px] font-semibold tracking-tight text-ink">Productos con stock bajo</h2>
                 </div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${lowStockCount > 0 ? "bg-mahogany/10 text-mahogany" : "bg-olive/10 text-olive"}`}>{lowStockCount}</span>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${lowStockCount > 0 ? "bg-mahogany text-white" : "bg-olive text-white"}`}>{lowStockCount}</span>
               </header>
               {lowStockCount > 0 ? (
                 <ul className="m-0 grid list-none gap-0 p-0">
@@ -295,7 +293,7 @@ export default async function InicioPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="m-0 rounded-xl bg-sage/5 px-3 py-4 text-sm text-muted">No hay productos que requieran reposición.</p>
+                <p className="m-0 rounded-lg bg-sage/5 px-3 py-4 text-sm text-muted">No hay productos que requieran reposición.</p>
               )}
               <div className="flex flex-wrap gap-2">
                 <Link className={`${btnGhost} no-underline`} href="/inventario#reposicion">Ver inventario</Link>
@@ -323,7 +321,7 @@ export default async function InicioPage() {
                   ))}
                 </ul>
               ) : (
-                <div className="grid min-h-32 place-items-center gap-2 rounded-xl border border-dashed border-line px-3 py-4 text-center">
+                <div className="grid min-h-32 place-items-center gap-2 rounded-lg border border-dashed border-line px-3 py-4 text-center">
                   <p className="m-0 text-sm text-muted">Todavía no tienes cotizaciones.</p>
                   <QuoteCreateDialog clients={clients} products={products} today={today} successRedirect="/cotizaciones" triggerClass={btnPrimary} triggerContent="Crear cotización" />
                 </div>

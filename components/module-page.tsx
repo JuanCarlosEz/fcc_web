@@ -124,7 +124,7 @@ async function ModulePageContent({
         </section>
       }
       sidebar={
-        <aside className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-line/70 bg-ivory px-3 py-5 text-ink shadow-card">
+        <aside className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-line/70 bg-ivory px-3 py-5 text-ink shadow-card">
           <Link className="flex min-h-11 items-center gap-3 px-3 text-ink no-underline group-data-[collapsed=true]/side:justify-center group-data-[collapsed=true]/side:px-0" href="/inicio" title="Mueblería">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sage text-white shadow-sm">
               <Sofa className="size-5" strokeWidth={1.75} aria-hidden="true" />

@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
-import { Eye, Pencil, Plus, Search, Trash2, UserRound, X } from "lucide-react";
-import { deleteClientAction } from "@/app/clientes/actions";
+import { ArrowUpDown, ChevronDown, Eye, ListFilter, Pencil, Plus, Search, Trash2, UserRound, X } from "lucide-react";import { deleteClientAction } from "@/app/clientes/actions";
 import { useToast } from "@/components/toast-provider";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ClientCreateDialog, ClientEditDialog } from "@/components/client-create-dialog";
@@ -15,7 +14,11 @@ import { clientDocumentLabel } from "@/lib/client-document";
 type ClientRow = ClientDetailsValues;
 
 const btnPrimary = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2";
-const controlClass = "h-10 min-w-0 rounded-[9px] border border-[#d9d0bd] bg-transparent text-[13px] text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-2 focus:ring-sage/20";const iconBtn = "grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+const controlClass = "h-10 min-w-0 rounded-[9px] border border-[#d9d0bd] bg-transparent text-[13px] text-ink outline-none transition placeholder:text-muted/70 focus:border-sage focus:ring-2 focus:ring-sage/20";
+const iconBtn = "grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+const iconPad = { paddingLeft: "2.25rem", paddingRight: "2.25rem" } as const;
+const iconLeft = "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
+const iconRight = "pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
 
 export function ClientsTable({ clients }: { clients: ClientRow[] }) {
   const router = useRouter();
@@ -91,44 +94,44 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
 
   return (
     <div className="grid min-w-0 gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-ivory px-4 py-3 shadow-card">
-      <div className="min-w-0">
-          <h2 className="m-0 text-[17px] font-semibold tracking-tight text-ink">Gestión de clientes</h2>
-          <p className="m-0 mt-0.5 text-xs text-muted">Registra y consulta los datos de tus clientes.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 text-lg font-semibold tracking-tight text-ink">Gestión de clientes</h2>
         {addButton}
       </div>
-      <div className="flex flex-col gap-2 rounded-card border border-line bg-ivory p-3 shadow-card lg:flex-row lg:items-center" role="search" aria-label="Filtros de clientes">        <div className="relative min-w-0 flex-1">
+
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center" role="search" aria-label="Filtros de clientes">
+        <div className="relative min-w-0 flex-1">
           <label className="sr-only" htmlFor="client-search">Buscar cliente</label>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" strokeWidth={1.75} aria-hidden="true" />
-          <Input
-            id="client-search"
-            className={`${controlClass} w-full pl-9 pr-3`}
-            type="search"
-            placeholder="Buscar por nombre, documento o teléfono…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+          <Search className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Input id="client-search" style={{ paddingLeft: "2.25rem" }} type="search" placeholder="Buscar por nombre, documento o teléfono…" value={search} onChange={(event) => setSearch(event.target.value)} />
         </div>
-        <label className="sr-only" htmlFor="client-document-filter">Tipo de documento</label>
-        <Select id="client-document-filter" className={`${controlClass} px-3 lg:w-48`} value={documentFilter} onChange={(event) => setDocumentFilter(event.target.value)}>
-          <option value="TODOS">Todos los documentos</option>
-          <option value="DNI">DNI</option>
-          <option value="RUC">RUC</option>
-          <option value="CARNET_EXTRANJERIA">Carnet de Extranjería</option>
-        </Select>
-        <label className="sr-only" htmlFor="client-sort">Ordenar por</label>
-        <Select id="client-sort" className={`${controlClass} px-3 lg:w-40`} value={sort} onChange={(event) => setSort(event.target.value)}>
-          <option value="AZ">Nombre A–Z</option>
-          <option value="ZA">Nombre Z–A</option>
-          <option value="DOC">N.º de documento</option>
-        </Select>
+        <div className="relative lg:w-56">
+          <label className="sr-only" htmlFor="client-document-filter">Tipo de documento</label>
+          <ListFilter className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Select id="client-document-filter" style={iconPad} value={documentFilter} onChange={(event) => setDocumentFilter(event.target.value)}>
+            <option value="TODOS">Todos los documentos</option>
+            <option value="DNI">DNI</option>
+            <option value="RUC">RUC</option>
+            <option value="CARNET_EXTRANJERIA">Carnet de Extranjería</option>
+          </Select>
+          <ChevronDown className={iconRight} strokeWidth={1.75} aria-hidden="true" />
+        </div>
+        <div className="relative lg:w-48">
+          <label className="sr-only" htmlFor="client-sort">Ordenar por</label>
+          <ArrowUpDown className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Select id="client-sort" style={iconPad} value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="AZ">Nombre A–Z</option>
+            <option value="ZA">Nombre Z–A</option>
+            <option value="DOC">N.º de documento</option>
+          </Select>
+          <ChevronDown className={iconRight} strokeWidth={1.75} aria-hidden="true" />
+        </div>
         {hasFilters && (
-          <button className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-line bg-ivory px-3 text-xs font-semibold text-ink transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={clearFilters}>
+          <button className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-lg border-0 bg-transparent px-2.5 text-xs font-semibold text-sage transition-colors hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={clearFilters}>
             <X className="size-3.5" strokeWidth={2} aria-hidden="true" /> Limpiar
           </button>
         )}
-        <p className="m-0 hidden whitespace-nowrap text-xs text-muted xl:block" aria-live="polite">{filteredClients.length} de {clients.length}</p>
+        <span className="shrink-0 px-1 text-xs font-medium tabular-nums text-[#6b7280]" aria-live="polite">{filteredClients.length} de {clients.length}</span>
       </div>
 
       {filteredClients.length === 0 ? (
@@ -140,7 +143,7 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
         <div className="overflow-x-auto rounded-card border border-line bg-ivory shadow-card">
           <table className="w-full min-w-[40rem] border-collapse text-left">
             <thead>
-              <tr className="border-b border-line bg-fresno/70">
+              <tr className="border-b border-line bg-[#f8f9fa]">
                 <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted" scope="col">Cliente</th>
                 <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted" scope="col">Documento</th>
                 <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted" scope="col">Teléfono</th>
@@ -151,7 +154,7 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
               {filteredClients.map((client) => (
                 <tr
                 key={client.id}
-                className="cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-fresno/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage"
+                className="cursor-pointer border-b border-line/70 transition-colors last:border-0 hover:bg-[#f8f9fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage"
                 tabIndex={0}
                 aria-haspopup="dialog"
                 aria-label={`Ver ficha e historial de ${client.nombreRazonSocial}`}
@@ -165,7 +168,7 @@ export function ClientsTable({ clients }: { clients: ClientRow[] }) {
               >
                   <td className="px-4 py-2.5">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-oak/30 text-xs font-semibold text-walnut" aria-hidden="true">{client.nombreRazonSocial.trim().charAt(0).toUpperCase()}</span>
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e6eef2] text-xs font-semibold text-sage" aria-hidden="true">{client.nombreRazonSocial.trim().charAt(0).toUpperCase()}</span>
                       <span className="truncate text-[13px] font-semibold text-ink">{client.nombreRazonSocial}</span>
                     </div>
                   </td>
