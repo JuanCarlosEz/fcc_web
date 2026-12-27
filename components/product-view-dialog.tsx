@@ -84,9 +84,9 @@ function ProductDetails({ product }: { product: ProductViewValues }) {
           <span className="font-mono text-[11px] text-muted">{product.codigo}</span>
         </div>
 
-        <div className="flex items-center gap-2 border-b border-line pb-3">
-          <p className="m-0 text-2xl font-semibold leading-none tracking-tight text-ink tabular-nums">{showPrice ? `S/ ${product.precio}` : "S/ ••••"}</p>
-          <button type="button" className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-[#8b9298] transition-colors hover:bg-[#f3f4f6] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" onClick={() => setShowPrice((value) => !value)} aria-pressed={!showPrice} aria-label={showPrice ? "Ocultar precio" : "Mostrar precio"} title={showPrice ? "Ocultar precio" : "Mostrar precio"}>
+        <div className="flex h-9 items-center gap-2 border-b border-line pb-3">
+          {showPrice && <p className="m-0 text-2xl font-semibold leading-none tracking-tight text-ink tabular-nums">S/ {product.precio}</p>}
+          <button type="button" className={`grid size-8 place-items-center rounded-lg border-0 bg-transparent text-[#8b9298] transition-colors hover:bg-[#f3f4f6] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage ${showPrice ? "" : "ml-auto"}`} onClick={() => setShowPrice((value) => !value)} aria-pressed={!showPrice} aria-label={showPrice ? "Ocultar precio" : "Mostrar precio"} title={showPrice ? "Ocultar precio" : "Mostrar precio"}>
             {showPrice ? <Eye className="size-[18px]" strokeWidth={1.75} aria-hidden="true" /> : <EyeOff className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
           </button>
         </div>

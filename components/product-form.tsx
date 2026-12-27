@@ -242,20 +242,25 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
         onDragOver={(event) => { event.preventDefault(); if (overIndex !== index) setOverIndex(index); }}
         onDrop={(event) => { event.preventDefault(); event.stopPropagation(); if (dragIndex !== null) reorderImage(dragIndex, index); setDragIndex(null); setOverIndex(null); }}
         onDragEnd={() => { setDragIndex(null); setOverIndex(null); }}
-        className={`relative cursor-grab overflow-hidden rounded-lg border bg-white transition active:cursor-grabbing ${index === 0 ? "border-sage ring-1 ring-sage/30" : "border-line"} ${dragIndex === index ? "opacity-40" : ""} ${overIndex === index && dragIndex !== null && dragIndex !== index ? "ring-2 ring-sage" : ""}`}
+        className={`relative size-[72px] shrink-0 cursor-grab overflow-hidden rounded-md border bg-white transition active:cursor-grabbing ${index === 0 ? "border-sage ring-1 ring-sage/30" : "border-line"} ${dragIndex === index ? "opacity-40" : ""} ${overIndex === index && dragIndex !== null && dragIndex !== index ? "ring-2 ring-sage" : ""}`}
       >
-        <img draggable={false} className="aspect-square w-full select-none bg-[#f8f9fa] object-cover" src={item.kind === "saved" ? item.url : item.preview} alt={`Imagen ${index + 1} del producto`} />
-        {index === 0
-          ? <span className="absolute left-1 top-1 rounded bg-sage px-1.5 py-0.5 text-[10px] font-semibold text-white">Principal</span>
-          : <button className="absolute left-1 top-1 grid size-5 place-items-center rounded-full border-0 bg-black/55 text-white transition-colors hover:bg-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" type="button" title="Hacer principal" aria-label={`Hacer principal la imagen ${index + 1}`} onClick={() => makePrimary(index)}><Star className="size-3" strokeWidth={2.25} aria-hidden="true" /></button>}
-        {item.kind === "new" && <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-muted">Nueva</span>}
-        <button className="absolute right-1 top-1 grid size-5 place-items-center rounded-full border-0 bg-black/55 text-white transition-colors hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" type="button" title="Eliminar imagen" aria-label={`Eliminar imagen ${index + 1}`} onClick={() => removeImage(index)}>
+        <img draggable={false} className="size-full select-none object-contain" src={item.kind === "saved" ? item.url : item.preview} alt={`Imagen ${index + 1} del producto`} />
+        {index === 0 ? (
+          <span className="absolute inset-x-0 bottom-0 bg-sage text-center text-[10px] font-semibold leading-4 text-white">Principal</span>
+        ) : (
+          <>
+            <button className="absolute left-0.5 top-0.5 grid size-5 place-items-center rounded-full border-0 bg-black/55 p-0 text-white transition-colors hover:bg-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" type="button" title="Hacer principal" aria-label={`Hacer principal la imagen ${index + 1}`} onClick={() => makePrimary(index)}>
+              <Star className="size-3" strokeWidth={2.25} aria-hidden="true" />
+            </button>
+            {item.kind === "new" && <span className="absolute inset-x-0 bottom-0 bg-white/90 text-center text-[10px] font-semibold leading-4 text-muted">Nueva</span>}
+          </>
+        )}
+        <button className="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full border-0 bg-black/55 p-0 text-white transition-colors hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" type="button" title="Eliminar imagen" aria-label={`Eliminar imagen ${index + 1}`} onClick={() => removeImage(index)}>
           <X className="size-3" strokeWidth={2.5} aria-hidden="true" />
         </button>
       </li>
     );
   }
-
 
   async function uploadImage(file: File) {
     const signed = await createProductImageSignature();
@@ -451,34 +456,34 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
             {colorMessage && <small className="block px-3 pt-1.5 text-xs font-medium text-red-600" role="status">{colorMessage}</small>}
             {imageStatus && <small className={`block px-3 pt-1.5 text-xs ${imageOk ? "text-green-700" : imageStatus.startsWith("Guardando") || imageStatus.includes("quitada") ? "text-muted" : "text-red-600"}`} role="status">{imageStatus}</small>}
 
-            <div className="grid gap-2 p-2.5">
+            <div className="divide-y divide-line">
               {[...colors.map((color) => ({ key: color.nombre, label: color.nombre, hex: color.hex, removable: true })), { key: "", label: colors.length ? "Sin color asignado" : "Fotos del producto", hex: "", removable: false }].map((group) => {
                 const entries = items.map((item, index) => ({ item, index })).filter(({ item }) => (colors.some((color) => color.nombre === item.color) ? item.color : "") === group.key);
                 if (!group.key && colors.length > 0 && entries.length === 0) return null;
                 return (
-                  <div key={group.key || "general"} className="rounded-md border border-line bg-[#f8f9fa] p-2" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropOnGroup(group.key); }}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2">
-                        {group.hex
-                          ? <input className={`${colorInput} size-6 shrink-0 rounded-md`} type="color" value={group.hex} aria-label={`Ajustar tono de ${group.label}`} title={`${group.label} · ${group.hex}`} onChange={(event) => updateColorHex(group.key, event.target.value)} />
-                          : null}
-                        <span className="truncate text-[13px] font-semibold text-ink">{group.label}</span>
-                        <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#6b7280]">{entries.length}</span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1">
-                        <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[#d5dae0] bg-white px-2 text-xs font-semibold text-ink transition-colors hover:bg-[#f3f4f6]">
-                          <ImagePlus className="size-3.5 text-sage" strokeWidth={1.75} aria-hidden="true" /> Fotos
-                          <input className="sr-only" type="file" accept="image/*" multiple disabled={imageIsUploading || pending || transitionPending} onChange={(event) => { selectImages(event.target.files, group.key); event.target.value = ""; }} />
+                  <div key={group.key || "general"} className="flex items-center gap-2 px-3 py-1.5" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); dropOnGroup(group.key); }}>
+                    <span className="flex w-32 shrink-0 items-center gap-2">
+                      {group.hex
+                        ? <input className={`${colorInput} size-6 shrink-0 rounded-md`} type="color" value={group.hex} aria-label={`Ajustar tono de ${group.label}`} title={`${group.label} · ${group.hex}`} onChange={(event) => updateColorHex(group.key, event.target.value)} />
+                        : null}
+                      <span className="min-w-0 break-words text-[13px] font-semibold leading-tight text-ink">{group.label}</span>
+                    </span>
+
+                    <ul className="m-0 flex min-w-0 flex-1 list-none flex-wrap items-center gap-1.5 p-0" aria-label={`Fotos de ${group.label}`}>
+                      {entries.map(({ item, index }) => renderTile(item, index))}
+                      <li>
+                        <label title={`Agregar fotos a ${group.label}`} className={`flex cursor-pointer items-center justify-center gap-1 rounded-md border border-dashed border-[#c4cad1] bg-white text-xs font-semibold text-ink transition-colors hover:border-sage hover:bg-[#f3f4f6] focus-within:ring-2 focus-within:ring-sage ${entries.length ? "size-[72px]" : "h-8 px-2.5"}`}>
+                          <ImagePlus className={`text-sage ${entries.length ? "size-5" : "size-3.5"}`} strokeWidth={1.75} aria-hidden="true" />
+                          {entries.length === 0 && "Fotos"}
+                          <input className="sr-only" type="file" accept="image/*" multiple aria-label={`Agregar fotos a ${group.label}`} disabled={imageIsUploading || pending || transitionPending} onChange={(event) => { selectImages(event.target.files, group.key); event.target.value = ""; }} />
                         </label>
-                        {group.removable && (
-                          <button className="grid size-7 place-items-center rounded-md border-0 bg-transparent text-[#8b9298] transition-colors hover:bg-red-50 hover:text-red-600" type="button" onClick={() => setColors((current) => current.filter((item) => item.nombre !== group.key))} aria-label={`Quitar color ${group.label}`} title="Quitar color">
-                            <X className="size-4" strokeWidth={2} aria-hidden="true" />
-                          </button>
-                        )}
-                      </span>
-                    </div>
-                    {entries.length > 0 && (
-                      <ul className="m-0 mt-2 grid list-none grid-cols-5 gap-1.5 p-0 sm:grid-cols-8" aria-label={`Fotos de ${group.label}`}>{entries.map(({ item, index }) => renderTile(item, index))}</ul>
+                      </li>
+                    </ul>
+
+                    {group.removable && (
+                      <button className="grid size-7 shrink-0 place-items-center rounded-md border-0 bg-transparent text-[#8b9298] transition-colors hover:bg-red-50 hover:text-red-600" type="button" onClick={() => setColors((current) => current.filter((item) => item.nombre !== group.key))} aria-label={`Quitar color ${group.label}`} title="Quitar color">
+                        <X className="size-4" strokeWidth={2} aria-hidden="true" />
+                      </button>
                     )}
                   </div>
                 );
