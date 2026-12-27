@@ -21,7 +21,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     where: { id },
     include: {
       categoria: { select: { nombre: true } },
-      colores: { select: { id: true, nombre: true }, orderBy: { nombre: "asc" } },
+      colores: { select: { id: true, nombre: true, hex: true }, orderBy: { nombre: "asc" } },
     },
   });
   if (!product) notFound();
@@ -37,11 +37,12 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     ancho: product.ancho?.toString() ?? null,
     profundidad: product.profundidad?.toString() ?? null,
     precio: product.precio.toString(),
-    colores: product.colores.map((color) => ({ nombre: color.nombre })),
+    colores: product.colores.map((color) => ({ nombre: color.nombre, hex: color.hex })),
     imagenUrl: product.imagenUrl,
     imagenPublicId: product.imagenPublicId,
     imagenesUrl: product.imagenesUrl,
     imagenesPublicId: product.imagenesPublicId,
+    imagenesColor: product.imagenesColor,
     stock: product.stock,
   };
 

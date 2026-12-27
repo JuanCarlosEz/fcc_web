@@ -22,7 +22,7 @@ type ClientFormValues = {
 const initialState: ClientFormState = { status: "idle", message: "" };
 const controlBase = "block h-11 w-full min-w-0 rounded-lg border bg-white px-3 text-sm text-ink outline-none transition focus:ring-2";
 const controlNeutral = "border-stone-300 focus:border-sage focus:ring-sage/20";
-const controlValid = "border-emerald-500 focus:border-emerald-600 focus:ring-emerald-500/20";
+const controlValid = "border-green-600 focus:border-green-600 focus:ring-green-600/20";
 
 export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFormValues; onSuccess?: (message: string) => void; onCancel?: () => void }) {
   const [documentType, setDocumentType] = useState<ClientFormValues["tipoDocumento"]>(client?.tipoDocumento ?? "DNI");
@@ -76,7 +76,7 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
               aria-invalid={touched.name && !nameIsValid}
               required
             />
-            <small id="nombre-feedback" className={`flex min-h-4 items-center gap-1 text-xs ${nameIsValid ? "text-emerald-700" : "text-amber-700"}`} role={touched.name ? "status" : undefined} aria-live="polite">{!touched.name ? "" : nameIsValid ? <><span aria-hidden="true">✓</span> Nombre válido.</> : nameValue.trim().length === 0 ? "Ingresa el nombre o razón social." : `Falta ${Math.max(0, 2 - nameValue.trim().length)} ${2 - nameValue.trim().length === 1 ? "carácter" : "caracteres"} como mínimo.`}</small>
+            <small id="nombre-feedback" className={`flex min-h-4 items-center gap-1 text-xs ${nameIsValid ? "text-green-700" : "text-red-600"}`} role={touched.name ? "status" : undefined} aria-live="polite">{!touched.name ? "" : nameIsValid ? <><span aria-hidden="true">✓</span> Nombre válido.</> : nameValue.trim().length === 0 ? "Ingresa el nombre o razón social." : `Falta ${Math.max(0, 2 - nameValue.trim().length)} ${2 - nameValue.trim().length === 1 ? "carácter" : "caracteres"} como mínimo.`}</small>
           </div>
           <div className="grid min-w-0 content-start gap-2">
             <label className="min-h-5 text-sm font-medium leading-5 text-stone-700" htmlFor="tipoDocumento">Tipo de documento</label>
@@ -118,7 +118,7 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
               aria-invalid={touched.document && !documentIsValid}
               required
             />
-            <small id="documento-feedback" className={`flex min-h-4 items-center gap-1 text-xs ${documentIsValid ? "text-emerald-700" : "text-amber-700"}`} role={touched.document ? "status" : undefined} aria-live="polite">{!touched.document ? "" : documentFeedback}</small>
+            <small id="documento-feedback" className={`flex min-h-4 items-center gap-1 text-xs ${documentIsValid ? "text-green-700" : "text-red-600"}`} role={touched.document ? "status" : undefined} aria-live="polite">{!touched.document ? "" : documentFeedback}</small>
           </div>
           <div className="client-field-full grid min-w-0 gap-2 sm:col-span-2">
             <label className="min-h-5 text-sm font-medium leading-5 text-stone-700" htmlFor="telefono">Teléfono</label>
@@ -140,7 +140,7 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
               aria-invalid={touched.phone && !phoneIsValid}
               required
             />
-            <small id="telefono-feedback" className={`flex min-h-4 items-center gap-1 text-xs ${phoneIsValid ? "text-emerald-700" : "text-amber-700"}`} role={touched.phone ? "status" : undefined} aria-live="polite">{!touched.phone ? "" : phoneIsValid ? <><span aria-hidden="true">✓</span> Teléfono válido.</> : `Faltan ${Math.max(0, 9 - phoneNumber.length)} ${9 - phoneNumber.length === 1 ? "número" : "números"}.`}</small>
+            <small id="telefono-feedback" className={`flex min-h-4 items-center gap-1 text-xs ${phoneIsValid ? "text-green-700" : "text-red-600"}`} role={touched.phone ? "status" : undefined} aria-live="polite">{!touched.phone ? "" : phoneIsValid ? <><span aria-hidden="true">✓</span> Teléfono válido.</> : `Faltan ${Math.max(0, 9 - phoneNumber.length)} ${9 - phoneNumber.length === 1 ? "número" : "números"}.`}</small>
           </div>
         </div>
 

@@ -2,7 +2,7 @@
 
 import { ActionDialog } from "@/components/action-dialog";
 import { useEffect, useRef, useState } from "react";
-import { Armchair, EllipsisVertical, Pencil, Trash2 } from "lucide-react";
+import { Armchair, ChevronLeft, ChevronRight, EllipsisVertical, Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
 import { ProductEditDialog } from "@/components/product-form-dialog";
 import { type ProductFormValues } from "@/components/product-form";
 import { type ProductCategoryOption } from "@/components/product-category-manager";
@@ -17,30 +17,64 @@ function StockPill({ stock }: { stock: number }) {
 }
 
 function ProductDetails({ product }: { product: ProductViewValues }) {
-  const [imageIndex, setImageIndex] = useState(0);
-  const [colorIndex, setColorIndex] = useState(0);
   const images = product.imagenesUrl?.length ? product.imagenesUrl : product.imagenUrl ? [product.imagenUrl] : [];
+  const imageColors = product.imagenesColor ?? [];
+  const norm = (value: string) => value.trim().toLocaleLowerCase("es");
+  const colorNameOf = (index: number) => norm(imageColors[index] ?? "");
+  const hasLinks = imageColors.some((name) => product.colores.some((color) => norm(color.nombre) === norm(name ?? "")));
+  const allIdx = images.map((_, index) => index);
+
+  const [colorIndex, setColorIndex] = useState(() => {
+    const first = hasLinks ? product.colores.findIndex((color) => norm(color.nombre) === colorNameOf(0)) : 0;
+    return first >= 0 ? first : 0;
+  });
+  const [pos, setPos] = useState(0);
+  const [showPrice, setShowPrice] = useState(true);
+
+  const selected = product.colores[colorIndex];
+  const ownIdx = hasLinks && selected ? allIdx.filter((i) => colorNameOf(i) === norm(selected.nombre)) : [];
+  const generalIdx = allIdx.filter((i) => !product.colores.some((color) => norm(color.nombre) === colorNameOf(i)));
+  const galleryIdx = !hasLinks ? allIdx : ownIdx.length ? ownIdx : generalIdx.length ? generalIdx : allIdx;
+  const safePos = Math.min(pos, Math.max(0, galleryIdx.length - 1));
+  const currentImage = galleryIdx[safePos];
+  const usingFallback = hasLinks && Boolean(selected) && ownIdx.length === 0 && images.length > 0;
+
   const measure = (value: string | null) => (value ? `${value} cm` : "—");
   const dims: [string, string][] = [["Ancho", measure(product.ancho)], ["Alto", measure(product.alto)], ["Fondo", measure(product.profundidad)]];
-  const selectedColor = product.colores[colorIndex]?.nombre;
+  const arrow = "absolute top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full border border-line bg-white/95 text-ink shadow-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
+
+  function go(delta: number) {
+    if (!galleryIdx.length) return;
+    setPos((safePos + delta + galleryIdx.length) % galleryIdx.length);
+  }
+
+  function pickColor(index: number) {
+    setColorIndex(index);
+    setPos(!hasLinks && images.length ? Math.min(index, images.length - 1) : 0);
+  }
 
   return (
-    <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:p-5">
+    <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:p-5">
       <div className="flex min-w-0 flex-col-reverse gap-2 md:flex-row">
-        {images.length > 1 && (
-          <div className="flex gap-2 overflow-auto md:max-h-[22rem] md:w-16 md:shrink-0 md:flex-col" aria-label="Miniaturas">
-            {images.map((url, index) => (
-              <button key={`${url}-${index}`} type="button" onClick={() => setImageIndex(index)} aria-label={`Ver imagen ${index + 1}`} aria-current={imageIndex === index}
-                className={`size-16 shrink-0 overflow-hidden rounded-lg border bg-[#f3f4f6] p-0 transition-colors ${imageIndex === index ? "border-sage ring-2 ring-sage/25" : "border-line hover:border-[#bfc6ce]"}`}>
-                <img className="size-full object-cover" src={url} alt="" />
+        {galleryIdx.length > 1 && (
+          <div className="flex gap-2 overflow-auto md:max-h-[26rem] md:w-28 md:shrink-0 md:flex-col md:overflow-y-auto" aria-label="Miniaturas">
+            {galleryIdx.map((imageIdx, position) => (
+              <button key={`${images[imageIdx]}-${imageIdx}`} type="button" onClick={() => setPos(position)} aria-label={`Ver imagen ${position + 1}`} aria-current={safePos === position}
+                className={`relative size-28 shrink-0 overflow-hidden rounded-lg border bg-[#f3f4f6] p-0 transition-colors ${safePos === position ? "border-sage ring-2 ring-sage/25" : "border-line hover:border-[#bfc6ce]"}`}>
+                <img className="size-full object-cover" src={images[imageIdx]} alt="" />
               </button>
             ))}
           </div>
         )}
-        <div className="grid min-h-64 min-w-0 flex-1 place-items-center overflow-hidden rounded-lg border border-line bg-[#f3f4f6] md:min-h-[22rem]">
+        <div className="relative grid aspect-[4/3] min-w-0 flex-1 place-items-center overflow-hidden rounded-lg border border-line bg-white p-3">
           {images.length
-            ? <img className="size-full max-h-[22rem] object-contain" src={images[imageIndex] ?? images[0]} alt={`${product.nombre}, imagen ${imageIndex + 1} de ${images.length}`} />
+            ? <img className="size-full object-contain" src={images[currentImage] ?? images[0]} alt={`${product.nombre}${selected ? `, color ${selected.nombre}` : ""}, imagen ${safePos + 1} de ${galleryIdx.length}`} />
             : <span className="inline-flex items-center gap-2 text-sm text-muted"><Armchair className="size-4" strokeWidth={1.75} aria-hidden="true" /> Sin imagen</span>}
+          {galleryIdx.length > 1 && <>
+            <button type="button" className={`${arrow} left-2`} aria-label="Imagen anterior" onClick={() => go(-1)}><ChevronLeft className="size-4" strokeWidth={2} aria-hidden="true" /></button>
+            <button type="button" className={`${arrow} right-2`} aria-label="Imagen siguiente" onClick={() => go(1)}><ChevronRight className="size-4" strokeWidth={2} aria-hidden="true" /></button>
+            <span className="absolute bottom-2 right-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-white">{safePos + 1} / {galleryIdx.length}</span>
+          </>}
         </div>
       </div>
 
@@ -50,22 +84,25 @@ function ProductDetails({ product }: { product: ProductViewValues }) {
           <span className="font-mono text-[11px] text-muted">{product.codigo}</span>
         </div>
 
-        <div className="flex items-end justify-between gap-3 border-b border-line pb-3">
-          <p className="m-0 text-2xl font-semibold leading-none tracking-tight text-ink tabular-nums">S/ {product.precio}</p>
-          <StockPill stock={product.stock} />
+        <div className="flex items-center gap-2 border-b border-line pb-3">
+          <p className="m-0 text-2xl font-semibold leading-none tracking-tight text-ink tabular-nums">{showPrice ? `S/ ${product.precio}` : "S/ ••••"}</p>
+          <button type="button" className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-[#8b9298] transition-colors hover:bg-[#f3f4f6] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" onClick={() => setShowPrice((value) => !value)} aria-pressed={!showPrice} aria-label={showPrice ? "Ocultar precio" : "Mostrar precio"} title={showPrice ? "Ocultar precio" : "Mostrar precio"}>
+            {showPrice ? <Eye className="size-[18px]" strokeWidth={1.75} aria-hidden="true" /> : <EyeOff className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />}
+          </button>
         </div>
 
         <div className="grid gap-1.5">
-          <p className="m-0 text-xs font-semibold text-ink/80">Colores{selectedColor && <span className="font-normal text-muted"> · {selectedColor}</span>}</p>
+          <p className="m-0 text-xs font-semibold text-ink/80">Colores{selected && <span className="font-normal text-muted"> · {selected.nombre}{hasLinks && ownIdx.length > 0 ? ` (${ownIdx.length} ${ownIdx.length === 1 ? "foto" : "fotos"})` : ""}</span>}</p>
           {product.colores.length ? (
             <div className="flex flex-wrap gap-2">
               {product.colores.map((color, index) => (
-                <button key={color.nombre} type="button" title={color.nombre} aria-label={color.nombre} aria-pressed={colorIndex === index} onClick={() => setColorIndex(index)}
+                <button key={color.nombre} type="button" title={color.nombre} aria-label={color.nombre} aria-pressed={colorIndex === index} onClick={() => pickColor(index)}
                   className={`size-8 rounded-lg border p-0 transition-all ${colorIndex === index ? "border-sage ring-2 ring-sage/25 ring-offset-2" : "border-[#d5dae0] hover:border-[#9aa3ad]"}`}
-                  style={colorSwatch(color.nombre)} />
+                  style={colorSwatch(color.nombre, color.hex)} />
               ))}
             </div>
           ) : <p className="m-0 text-xs text-muted">Sin colores registrados.</p>}
+          {usingFallback && <p className="m-0 text-xs text-muted">Este color aún no tiene fotos propias; se muestran las demás.</p>}
         </div>
 
         <dl className="m-0 grid grid-cols-3 gap-2">
@@ -122,7 +159,7 @@ export function ProductViewDialog({ product, categories, isAdmin, onDelete }: { 
         title={product.nombre}
         description={`${product.categoria} · ${product.codigo}`}
         size="wide"
-        headerAction={() => null}
+        headerAction={<StockPill stock={product.stock} />}
       >
         {() => <ProductDetails product={product} />}
       </ActionDialog>

@@ -99,6 +99,7 @@ model Producto {
   imagenPublicId     String?                @db.VarChar(255)
   imagenesUrl        String[]               @default([])
   imagenesPublicId   String[]               @default([])
+  imagenesColor      String[]               @default([])
   stock              Int                    @default(0)
   stockMinimo        Int                    @default(0)
   colores            ProductoColor[]
@@ -128,6 +129,7 @@ model ProductoColor {
   id                 String                 @id @default(cuid())
   productoId         String
   nombre             String                 @db.VarChar(40)
+  hex                String?                @db.VarChar(7)
   stock              Int                    @default(0)
   producto           Producto               @relation(fields: [productoId], references: [id], onDelete: Cascade)
   detallesVenta      DetalleVenta[]

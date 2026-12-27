@@ -28,14 +28,16 @@ type ProductInput = {
   stock: number;
 };
 
-function parseProductImages(formData: FormData): { data?: Pick<ProductInput, "imagenUrl" | "imagenPublicId" | "imagenesUrl" | "imagenesPublicId">; error?: string } {
+function parseProductImages(formData: FormData, colors: string[] = []): { data?: Pick<ProductInput, "imagenUrl" | "imagenPublicId" | "imagenesUrl" | "imagenesPublicId"> & { imagenesColor: string[] }; error?: string } {
   const legacyUrl = String(formData.get("imagenUrl") ?? "").trim();
   const legacyId = String(formData.get("imagenPublicId") ?? "").trim();
   let imagenesUrl: unknown;
   let imagenesPublicId: unknown;
+  let imagenesColor: unknown;
   try {
     imagenesUrl = JSON.parse(String(formData.get("imagenesUrl") ?? "[]"));
     imagenesPublicId = JSON.parse(String(formData.get("imagenesPublicId") ?? "[]"));
+    imagenesColor = JSON.parse(String(formData.get("imagenesColor") ?? "[]"));
   } catch {
     return { error: "La lista de imágenes no tiene un formato válido." };
   }
@@ -44,7 +46,12 @@ function parseProductImages(formData: FormData): { data?: Pick<ProductInput, "im
   if (!urls.length && legacyUrl) urls.push(legacyUrl);
   if (!publicIds.length && legacyId) publicIds.push(legacyId);
   if (urls.length > 20 || publicIds.length > 20 || urls.length !== publicIds.length) return { error: "Registra hasta 20 imágenes válidas para el producto." };
-  if (!urls.length) return { data: { imagenUrl: null, imagenPublicId: null, imagenesUrl: [], imagenesPublicId: [] } };
+  if (!urls.length) return { data: { imagenUrl: null, imagenPublicId: null, imagenesUrl: [], imagenesPublicId: [], imagenesColor: [] } };
+
+  const canonical = new Map(colors.map((color) => [color.toLocaleLowerCase(), color]));
+  const rawColors = Array.isArray(imagenesColor) ? imagenesColor.map((value) => String(value ?? "").trim()) : [];
+  const imageColors = urls.map((_, index) => canonical.get((rawColors[index] ?? "").toLocaleLowerCase()) ?? "");
+
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   if (!cloudName) return { error: "La imagen no tiene datos válidos de Cloudinary." };
   for (const [index, imagenUrl] of urls.entries()) {
@@ -58,7 +65,7 @@ function parseProductImages(formData: FormData): { data?: Pick<ProductInput, "im
     }
     if (!publicIds[index]?.startsWith("muebleria/productos/")) return { error: "Una de las imágenes no pertenece a la carpeta de productos de Cloudinary." };
   }
-  return { data: { imagenUrl: urls[0], imagenPublicId: publicIds[0], imagenesUrl: urls, imagenesPublicId: publicIds } };
+  return { data: { imagenUrl: urls[0], imagenPublicId: publicIds[0], imagenesUrl: urls, imagenesPublicId: publicIds, imagenesColor: imageColors } };
 }
 
 function parseDecimal(
@@ -144,6 +151,23 @@ function parseProductInput(formData: FormData, codeOverride?: string): { data?: 
   };
 }
 
+function parseColorHexes(formData: FormData): Map<string, string> {
+  const hexes = new Map<string, string>();
+  try {
+    const parsed: unknown = JSON.parse(String(formData.get("coloresHex") ?? "[]"));
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        const nombre = String(item?.nombre ?? "").trim().toLocaleLowerCase();
+        const hex = String(item?.hex ?? "").trim().toLowerCase();
+        if (nombre && /^#[0-9a-f]{6}$/.test(hex)) hexes.set(nombre, hex);
+      }
+    }
+  } catch {
+    // Si el JSON no es válido, los colores se guardan sin tono.
+  }
+  return hexes;
+}
+
 async function isProductAdministrator() {
   const session = await auth();
   return session?.user?.role === "ADMINISTRADOR";
@@ -170,8 +194,9 @@ export async function createProductAction(
   if (!(await prisma.categoriaProducto.findUnique({ where: { id: parsed.data.categoriaId }, select: { id: true } }))) {
     return { status: "error", message: "Selecciona una categoría válida." };
   }
-  const image = parseProductImages(formData);
+  const image = parseProductImages(formData, parsed.colors);
   if (!image.data) return { status: "error", message: image.error ?? "Revisa la imagen seleccionada." };
+  const hexes = parseColorHexes(formData);
 
   let codigo = "";
   let saved = false;
@@ -183,7 +208,7 @@ export async function createProductAction(
           ...parsed.data,
           ...image.data,
           codigo,
-          colores: { create: parsed.colors.map((nombre, index) => ({ nombre, stock: index === 0 ? parsed.data!.stock : 0 })) },
+          colores: { create: parsed.colors.map((nombre, index) => ({ nombre, hex: hexes.get(nombre.toLocaleLowerCase()) ?? null, stock: index === 0 ? parsed.data!.stock : 0 })) },
         },
       });
       saved = true;
@@ -220,10 +245,11 @@ export async function updateProductAction(
   if (!(await prisma.categoriaProducto.findUnique({ where: { id: parsed.data.categoriaId }, select: { id: true } }))) {
     return { status: "error", message: "Selecciona una categoría válida." };
   }
-  const image = parseProductImages(formData);
+  const image = parseProductImages(formData, parsed.colors);
   if (!image.data) return { status: "error", message: image.error ?? "Revisa la imagen seleccionada." };
   const input = parsed.data;
   const colors = parsed.colors;
+  const hexes = parseColorHexes(formData);
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -248,8 +274,15 @@ export async function updateProductAction(
       }
       if (added.length > 0) {
         await tx.productoColor.createMany({
-          data: added.map((nombre, index) => ({ productoId: productId, nombre, stock: currentColors.length === 0 && index === 0 ? productBeforeUpdate.stock : 0 })),
+          data: added.map((nombre, index) => ({ productoId: productId, nombre, hex: hexes.get(nombre.toLocaleLowerCase()) ?? null, stock: currentColors.length === 0 && index === 0 ? productBeforeUpdate.stock : 0 })),
         });
+      }
+      for (const color of currentColors) {
+        const key = color.nombre.toLocaleLowerCase();
+        const hex = hexes.get(key);
+        if (desiredNames.has(key) && hex) {
+          await tx.productoColor.update({ where: { id: color.id }, data: { hex } });
+        }
       }
     });
   } catch (error) {

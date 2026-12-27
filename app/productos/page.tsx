@@ -33,8 +33,9 @@ export default async function ProductosPage() {
         imagenPublicId: true,
         imagenesUrl: true,
         imagenesPublicId: true,
+        imagenesColor: true,
         colores: {
-          select: { nombre: true },
+          select: { nombre: true, hex: true },
           orderBy: { nombre: "asc" },
         },
       },

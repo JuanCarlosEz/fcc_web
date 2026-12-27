@@ -36,7 +36,8 @@ export default async function EditarProductoPage({
       imagenPublicId: true,
       imagenesUrl: true,
       imagenesPublicId: true,
-      colores: { select: { nombre: true }, orderBy: { nombre: "asc" } },
+      imagenesColor: true,
+      colores: { select: { nombre: true, hex: true }, orderBy: { nombre: "asc" } },
     },
   });
   if (!productRecord) notFound();

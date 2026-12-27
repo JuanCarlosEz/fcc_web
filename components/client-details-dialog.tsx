@@ -85,7 +85,7 @@ export function ClientDetailsDialog({ client, onClose }: { client: ClientDetails
     <div className="fixed inset-0 z-[1200] grid place-items-center overflow-y-auto bg-black/45 p-3 backdrop-blur-sm sm:p-6 max-sm:items-end max-sm:p-2" onMouseDown={closeFromBackdrop}>
       <section ref={dialogRef} className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-ivory shadow-[0_18px_50px_rgba(28,36,40,.2)]" role="dialog" aria-modal="true" aria-labelledby="client-details-title" onKeyDown={keepFocusInside}>
         <header className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-oak/30 text-base font-semibold text-walnut" aria-hidden="true">{client.nombreRazonSocial.trim().charAt(0).toUpperCase()}</span>
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-sage/10 text-base font-semibold text-sage ring-1 ring-sage/15" aria-hidden="true">{client.nombreRazonSocial.trim().charAt(0).toUpperCase()}</span>
           <div className="min-w-0 flex-1">
             <h2 className="m-0 truncate text-base font-semibold tracking-tight text-ink" id="client-details-title">{client.nombreRazonSocial}</h2>
             <p className="m-0 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">

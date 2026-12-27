@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 import { useToast } from "@/components/toast-provider";
 
 export type DialogActions = { close: () => void; success: (message: string) => void };
@@ -85,21 +86,27 @@ export function ActionDialog({ trigger, triggerClass, eyebrow, title, descriptio
         <div className="fixed inset-0 z-[1200] grid place-items-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6 max-sm:items-end max-sm:p-2" data-stop-row-events onClick={(event) => event.stopPropagation()} onMouseDown={closeFromBackdrop}>
           <section
             ref={dialogRef}
-            className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-ivory shadow-2xl ${size === "receipt" ? "max-w-[960px]" : "max-w-5xl"}`}
+            className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-xl border border-line bg-white shadow-2xl ${size === "receipt" ? "max-w-[960px]" : "max-w-5xl"}`}
             role="dialog"
             aria-modal="true"
             tabIndex={-1}
             aria-labelledby="action-dialog-title"
             onKeyDown={keepFocusInside}
           >
-            <header className="relative z-10 flex shrink-0 items-start justify-between gap-4 border-b border-stone-200 bg-ivory/95 px-5 py-4 backdrop-blur sm:px-7">
-              <div className="min-w-0"><span className="text-[10px] font-bold uppercase tracking-[.14em] text-sage">{eyebrow}</span><h2 className="mt-1 break-words text-xl font-semibold tracking-tight text-ink sm:text-2xl" id="action-dialog-title">{title}</h2><p className="mt-1 text-sm text-muted">{description}</p></div>
+            <header className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-2.5 sm:px-5">
+              <div className="min-w-0">
+                {eyebrow && <span className="text-[10px] font-bold uppercase tracking-[.14em] text-sage">{eyebrow}</span>}
+                <h2 className="m-0 truncate text-base font-semibold tracking-tight text-ink" id="action-dialog-title">{title}</h2>
+                {description && <p className="m-0 truncate text-xs text-muted">{description}</p>}
+              </div>
               <div className="flex shrink-0 items-center gap-2">
                 {typeof headerAction === "function" ? headerAction({ close, success }) : headerAction}
-                <button className="grid size-9 shrink-0 place-items-center rounded-lg border border-stone-200 bg-white text-xl text-stone-600 transition hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={close} aria-label="Cerrar ventana">×</button>
+                <button className="grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted transition-colors hover:bg-[#f3f4f6] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={close} aria-label="Cerrar ventana">
+                  <X className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                </button>
               </div>
             </header>
-            <div className="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-7">{children({ close, success })}</div>
+            <div className="min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4">{children({ close, success })}</div>
           </section>
         </div>
       )}
