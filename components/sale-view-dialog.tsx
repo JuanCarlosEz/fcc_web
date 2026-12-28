@@ -32,9 +32,9 @@ function SaleReceiptPreview({ saleId }: { saleId: string }) {
   if (error || !sale) return <div className="flex min-h-44 flex-col items-center justify-center gap-3 text-center text-sm text-muted" role="alert"><p>{error || "No se pudo cargar el comprobante."}</p><button className="min-h-9 rounded-lg border border-stone-300 bg-white px-3 font-semibold text-sage hover:bg-sage/5" type="button" onClick={() => void load()}>Intentar nuevamente</button></div>;
 
   return (
-    <div className="grid gap-4">
+    <div className="sale-preview-content grid gap-4">
       {!sale.empresa.ruc || !sale.empresa.direccion ? <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Faltan datos del emisor. Puedes configurarlos en BUSINESS_RUC y BUSINESS_ADDRESS dentro de .env.</p> : null}
-      <article className="mx-auto w-full max-w-4xl rounded-lg border border-stone-300 bg-white p-5 text-stone-900 sm:p-8 print:max-w-none print:border-0 print:p-0">
+      <article className="sale-receipt-preview mx-auto w-full max-w-4xl rounded-lg border border-stone-300 bg-white p-5 text-stone-900 sm:p-8 print:max-w-none print:border-0 print:p-0">
         <header className="grid grid-cols-1 items-start gap-4 border-b-2 border-stone-900 pb-4 sm:grid-cols-[1fr_285px]">
           <div className="grid content-start gap-2 text-sm"><span className="mb-1 text-base font-semibold uppercase">{sale.empresa.nombre}</span>{sale.empresa.direccion && <span>{sale.empresa.direccion}</span>}{sale.empresa.ubicacion && <span>{sale.empresa.ubicacion}</span>}</div>
           <div className="grid justify-items-center gap-1.5 border border-stone-500 p-3 text-center"><strong className="text-sm">{receiptTypeLabels[sale.tipoComprobante]?.toLocaleUpperCase("es-PE") ?? sale.tipoComprobante}</strong>{sale.empresa.ruc && <span className="text-xs">RUC: {sale.empresa.ruc}</span>}<b className="text-sm">{sale.codigo}</b><small className="text-[10px] text-stone-500">Comprobante interno de venta</small></div>
@@ -45,7 +45,7 @@ function SaleReceiptPreview({ saleId }: { saleId: string }) {
         {Number(sale.anticipoAplicado) > 0 && <dl className="ml-auto mt-4 grid w-full max-w-sm gap-2 border-t border-stone-200 pt-3 text-xs"><div className="flex justify-between gap-3"><dt>Adelanto previamente pagado {sale.pedidoCodigo ? `(${sale.pedidoCodigo}-ANT)` : ""}</dt><dd className="m-0">S/ {sale.anticipoAplicado}</dd></div><div className="flex justify-between gap-3"><dt>Saldo cancelado al entregar</dt><dd className="m-0">S/ {sale.saldoCobrado}</dd></div></dl>}
         <footer className="mt-7 border-t border-stone-200 pt-3 text-center text-xs">Gracias por su compra.</footer>
       </article>
-      <div className="flex justify-end print:hidden"><button className="min-h-10 min-w-56 rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut" type="button" onClick={() => window.print()}>Imprimir / Guardar como PDF</button></div>
+      <div className="sale-preview-actions flex justify-end print:hidden"><button className="min-h-10 min-w-56 rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut" type="button" onClick={() => window.print()}>Guardar como PDF</button></div>
     </div>
   );
 }

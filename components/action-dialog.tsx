@@ -83,17 +83,17 @@ export function ActionDialog({ trigger, triggerClass, eyebrow, title, descriptio
     <>
       {trigger !== undefined && trigger !== null && <button ref={triggerRef} type="button" className={triggerClass} onClick={() => setOpen(true)} aria-haspopup="dialog">{trigger}</button>}
       {open && (
-        <div className="fixed inset-0 z-[1200] grid place-items-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6 max-sm:items-end max-sm:p-2" data-stop-row-events onClick={(event) => event.stopPropagation()} onMouseDown={closeFromBackdrop}>
+        <div className="action-dialog-backdrop fixed inset-0 z-[1200] grid place-items-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6 max-sm:items-end max-sm:p-2" data-stop-row-events onClick={(event) => event.stopPropagation()} onMouseDown={closeFromBackdrop}>
           <section
             ref={dialogRef}
-            className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-xl border border-line bg-white shadow-2xl ${size === "receipt" ? "max-w-[960px]" : "max-w-5xl"}`}
+            className={`action-dialog flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-xl border border-line bg-white shadow-2xl ${size === "receipt" ? "action-dialog-receipt max-w-[960px]" : "max-w-5xl"}`}
             role="dialog"
             aria-modal="true"
             tabIndex={-1}
             aria-labelledby="action-dialog-title"
             onKeyDown={keepFocusInside}
           >
-            <header className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-2.5 sm:px-5">
+            <header className="action-dialog-header relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-2.5 sm:px-5">
               <div className="min-w-0">
                 {eyebrow && <span className="text-[10px] font-bold uppercase tracking-[.14em] text-sage">{eyebrow}</span>}
                 <h2 className="m-0 truncate text-base font-semibold tracking-tight text-ink" id="action-dialog-title">{title}</h2>
@@ -106,7 +106,7 @@ export function ActionDialog({ trigger, triggerClass, eyebrow, title, descriptio
                 </button>
               </div>
             </header>
-            <div className="min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4">{children({ close, success })}</div>
+            <div className="action-dialog-body min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4">{children({ close, success })}</div>
           </section>
         </div>
       )}
