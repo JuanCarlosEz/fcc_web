@@ -25,10 +25,12 @@ function parseSupplierInput(formData: FormData): { data?: SupplierInput; error?:
   const direccionRaw = String(formData.get("direccion") ?? "").trim();
   const productoIds = [...new Set(formData.getAll("productoIds").map(String).filter(Boolean))];
 
-  if (nombreRazonSocial.length < 2 || nombreRazonSocial.length > 150) return { error: "Ingresa una razón social de 2 a 150 caracteres." };
-  if (personaContactoRaw.length > 120 || !/^[-+()\d\s]{7,20}$/.test(telefono)) return { error: "Revisa el contacto y el teléfono del proveedor." };
-  if (correoRaw && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoRaw) || correoRaw.length > 150)) return { error: "Ingresa un correo válido." };
-  if (direccionRaw.length > 250 || productoIds.length > 100) return { error: "Revisa la dirección o los productos seleccionados." };
+  if (!nombreRazonSocial || nombreRazonSocial.length > 50) return { error: "El nombre o razón social es obligatorio y no puede superar los 50 caracteres." };
+  if (!personaContactoRaw || personaContactoRaw.length > 50) return { error: "La persona de contacto es obligatoria y no puede superar los 50 caracteres." };
+  if (!/^\d{9}$/.test(telefono)) return { error: "El teléfono debe contener exactamente 9 dígitos numéricos." };
+  if (!correoRaw || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correoRaw) || correoRaw.length > 150) return { error: "El correo electrónico es obligatorio y debe tener un formato válido." };
+  if (direccionRaw.length < 5 || direccionRaw.length > 250) return { error: "La dirección es obligatoria y debe tener entre 5 y 250 caracteres." };
+  if (productoIds.length < 1 || productoIds.length > 100) return { error: "Selecciona al menos un producto que suministre el proveedor." };
 
   return { data: {
     nombreRazonSocial,
