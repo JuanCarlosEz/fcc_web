@@ -3,7 +3,18 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateUserStatusAction } from "@/app/usuarios/actions";
+import { ActionDialog } from "@/components/action-dialog";
 import { useToast } from "@/components/toast-provider";
+
+type UserActivity = {
+  salesCount: number;
+  salesAmount: string;
+  quotesCount: number;
+  quotesAmount: string;
+  ordersCount: number;
+  ordersAmount: string;
+  recent: { id: string; tipo: string; codigo: string; cliente: string; fecha: string; importe: string }[];
+};
 
 type UserRow = {
   id: string;
@@ -12,6 +23,7 @@ type UserRow = {
   correo: string;
   rol: "ADMINISTRADOR" | "VENDEDOR";
   activo: boolean;
+  activity: UserActivity;
 };
 
 export function UsersTable({ users, currentUserId }: { users: UserRow[]; currentUserId: string }) {
@@ -20,6 +32,7 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
   const [roleFilter, setRoleFilter] = useState("TODOS");
   const [statusFilter, setStatusFilter] = useState("TODOS");
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
   const pushToast = useToast();
   const [isPending, startTransition] = useTransition();
 
@@ -111,7 +124,20 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
                 const isSelf = user.id === currentUserId;
                 const isChanging = isPending && pendingUserId === user.id;
                 return (
-                  <tr className="border-b border-stone-100 text-sm text-stone-700 last:border-0 hover:bg-sage/5" key={user.id}>
+                  <tr
+                    className="cursor-pointer border-b border-stone-100 text-sm text-stone-700 last:border-0 hover:bg-sage/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage"
+                    key={user.id}
+                    tabIndex={0}
+                    aria-haspopup="dialog"
+                    aria-label={`Ver actividad de ${user.nombre} ${user.apellidos}`}
+                    onClick={() => setSelectedUser(user)}
+                    onKeyDown={(event) => {
+                      if ((event.key === "Enter" || event.key === " ") && !(event.target instanceof HTMLElement && event.target.closest("button"))) {
+                        event.preventDefault();
+                        setSelectedUser(user);
+                      }
+                    }}
+                  >
                     <td className="px-4 py-3 font-semibold text-ink" data-label="Nombre completo">{`${user.nombre} ${user.apellidos}`.trim()}</td>
                     <td className="px-4 py-3 text-muted" data-label="Correo / usuario">{user.correo}</td>
                     <td className="px-4 py-3" data-label="Rol">
@@ -129,7 +155,7 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
                       <button
                         className={`min-h-9 rounded-lg border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${user.activo ? "border-red-200 bg-white text-red-700 hover:bg-red-50" : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"}`}
                         type="button"
-                        onClick={() => changeStatus(user)}
+                        onClick={(event) => { event.stopPropagation(); changeStatus(user); }}
                         disabled={isPending || isSelf}
                         title={isSelf ? "No puedes desactivar tu propia cuenta" : undefined}
                       >
@@ -143,6 +169,51 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
           </table>
         </div>
       )}
+
+      <ActionDialog
+        eyebrow={selectedUser?.rol === "ADMINISTRADOR" ? "Administrador" : "Vendedor"}
+        title={selectedUser ? `Actividad de ${selectedUser.nombre} ${selectedUser.apellidos}`.trim() : "Actividad del usuario"}
+        description="Totales acumulados y las últimas operaciones comerciales registradas."
+        open={selectedUser !== null}
+        onOpenChange={(open) => { if (!open) setSelectedUser(null); }}
+      >
+        {() => selectedUser ? (
+          <div className="grid gap-5">
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Totales de actividad comercial">
+              {[
+                { label: "Ventas", count: selectedUser.activity.salesCount, amount: selectedUser.activity.salesAmount },
+                { label: "Cotizaciones", count: selectedUser.activity.quotesCount, amount: selectedUser.activity.quotesAmount },
+                { label: "Pedidos", count: selectedUser.activity.ordersCount, amount: selectedUser.activity.ordersAmount },
+              ].map((total) => (
+                <article className="grid gap-1 rounded-xl border border-stone-200 bg-ivory p-3" key={total.label}>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted">{total.label}</span>
+                  <strong className="text-xl font-semibold text-sage">{total.count}</strong>
+                  <span className="text-xs text-muted">Importe: {total.amount}</span>
+                </article>
+              ))}
+            </section>
+            <section aria-labelledby={`user-activity-${selectedUser.id}`}>
+              <h3 className="mb-3 mt-0 text-sm font-semibold text-ink" id={`user-activity-${selectedUser.id}`}>Últimas acciones</h3>
+              {selectedUser.activity.recent.length ? (
+                <ol className="m-0 grid list-none gap-2 p-0">
+                  {selectedUser.activity.recent.map((action) => (
+                    <li className="grid gap-2 rounded-xl border border-stone-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={action.id}>
+                      <div className="min-w-0">
+                        <p className="m-0 text-sm font-semibold text-ink">{action.tipo} · {action.codigo}</p>
+                        <p className="mb-0 mt-1 truncate text-xs text-muted">Cliente: {action.cliente}</p>
+                        <p className="mb-0 mt-1 text-xs text-muted">{action.fecha}</p>
+                      </div>
+                      {action.importe && <strong className="text-sm font-semibold text-sage">{action.importe}</strong>}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="m-0 rounded-xl border border-dashed border-stone-300 bg-ivory p-5 text-center text-sm text-muted">Este usuario todavía no tiene acciones comerciales registradas.</p>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </ActionDialog>
     </div>
   );
 }

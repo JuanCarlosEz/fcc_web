@@ -59,7 +59,8 @@ export async function createClientAction(
   _previousState: ClientFormState,
   formData: FormData,
 ): Promise<ClientFormState> {
-  if (!(await canManageClients())) {
+  const session = await auth();
+  if (!session?.user || !["ADMINISTRADOR", "VENDEDOR"].includes(session.user.role)) {
     return { status: "error", message: "Inicia sesión con una cuenta autorizada para registrar clientes." };
   }
 
@@ -67,7 +68,7 @@ export async function createClientAction(
   if (!parsed.data) return { status: "error", message: parsed.error ?? "Revisa los datos ingresados." };
 
   try {
-    await prisma.cliente.create({ data: parsed.data });
+    await prisma.cliente.create({ data: { ...parsed.data, creadoPorId: session.user.id } });
   } catch (error) {
     if (isUniqueDocumentError(error)) {
       return { status: "error", message: "Ya existe un cliente con ese DNI o RUC." };

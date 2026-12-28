@@ -64,6 +64,7 @@ model Usuario {
   egresosCaja           EgresoCaja[]
   movimientosInventario MovimientoInventario[]
   cotizaciones          Cotizacion[]
+  clientesCreados       Cliente[]              @relation("ClienteCreador")
 
   @@map("usuarios")
 }
@@ -74,12 +75,15 @@ model Cliente {
   tipoDocumento     TipoDocumentoCliente
   numeroDocumento   String               @unique @db.VarChar(19)
   telefono          String               @db.VarChar(20)
+  creadoPorId       String?
   creadoEn          DateTime             @default(now())
   actualizadoEn     DateTime             @updatedAt
   ventas            Venta[]
   pedidos           Pedido[]
   cotizaciones      Cotizacion[]
+  creadoPor         Usuario?             @relation("ClienteCreador", fields: [creadoPorId], references: [id], onDelete: SetNull)
 
+  @@index([creadoPorId])
   @@map("clientes")
 }
 

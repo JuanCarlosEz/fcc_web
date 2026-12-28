@@ -91,26 +91,36 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pag
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
   const incomeTotal = cashRows.reduce((sum, row) => sum + row.ingreso, 0);
   const expenseTotal = cashRows.reduce((sum, row) => sum + row.egreso, 0);
-  const periodKey = `${range.start}-${range.endInclusive}`;
-
-  let csvRows: (string | number)[][];
-  if (subject === "ventas") {
-    csvRows = [["Fecha", "Código", "Cliente", "Comprobante", "Detalle", "Unidades", "Total"], ...sales.map((sale) => [displayDate(sale.creadoEn), sale.codigo, sale.cliente.nombreRazonSocial, receiptNames[sale.tipoComprobante] ?? sale.tipoComprobante, sale.detalles.map((line) => `${line.nombreProducto}${line.colorNombre ? ` (${line.colorNombre})` : ""} × ${line.cantidad}`).join(", "), sale.detalles.reduce((sum, line) => sum + line.cantidad, 0), sale.total.toString()])];
-  } else if (subject === "cotizaciones") {
-    csvRows = [["Fecha", "Código", "Cliente", "Tipo", "Estado", "Detalle", "Total cotizado"], ...quotes.map((quote) => [displayDate(quote.creadoEn), quote.codigo, quote.cliente.nombreRazonSocial, quoteTypeNames[quote.tipo] ?? quote.tipo, quoteStatusNames[quote.estado] ?? quote.estado, quote.detalles.map((line) => `${line.nombreProducto}${line.colorNombre ? ` (${line.colorNombre})` : ""} × ${line.cantidad}`).join(", "), quote.total.toString()])];
-  } else if (subject === "pedidos") {
-    csvRows = [["Fecha de registro", "Código", "Cliente", "Muebles", "Estado", "Entrega", "Total acordado", "Adelanto", "Saldo pendiente"], ...orders.map((order) => [displayDate(order.creadoEn), order.codigo, order.cliente.nombreRazonSocial, order.muebles.map((item) => item.nombre).join(", ") || order.tipoMueble, orderStatusNames[order.estado] ?? order.estado, displayDate(order.fechaEntrega), order.precioAcordado.toString(), order.anticipo.toString(), order.saldoPendiente.toString()])];
-  } else {
-    csvRows = [["Fecha", "Movimiento", "Referencia", "Detalle", "Ingreso", "Egreso"], ...cashRows.map((row) => [displayDate(row.date), row.tipo, row.referencia, row.detalle, row.ingreso.toFixed(2), row.egreso.toFixed(2)])];
-  }
-
   return (
     <ModulePage title="Reportes" activeHref="/reportes" subtitle="Elige el período y el asunto para consultar, imprimir o guardar el reporte.">
+      <style>{`
+        @media print {
+          body.printing-report * { visibility: hidden !important; }
+          body.printing-report .report-print-area,
+          body.printing-report .report-print-area * { visibility: visible !important; }
+          body.printing-report .report-print-area {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            overflow: visible !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            box-shadow: none !important;
+          }
+          body.printing-report .report-export-actions { display: none !important; }
+          body.printing-report .report-print-area table { min-width: 0 !important; }
+          body.printing-report { background: #fff !important; }
+        }
+      `}</style>
       <div className="grid min-w-0 gap-4">
         <ReportFilterForm key={`${subject}-${period}-${desde}-${hasta}`} subject={subject} period={period} desde={desde} hasta={hasta} />
         <ReportSections generated={hasGeneratedReport} currentReport={historyReport}>
-        <section className="overflow-hidden rounded-xl border border-stone-200 bg-ivory shadow-sm print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none" aria-labelledby="report-title">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 py-4"><div><h2 id="report-title" className="m-0 text-base font-semibold text-ink">Reporte de {subjectNames[subject].toLowerCase()} {periodNames[period]}</h2><p className="mb-0 mt-1 text-sm text-muted">Período: <strong className="font-semibold text-ink">{displayDate(start)}{range.endInclusive !== range.start ? ` – ${displayDate(localDayStart(range.endInclusive))}` : ""}</strong></p></div><ReportExportActions filename={`reporte-${subject}-${periodKey}.csv`} rows={csvRows} /> </header>
+        <section className="report-print-area overflow-hidden rounded-xl border border-stone-200 bg-ivory shadow-sm print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none" aria-labelledby="report-title">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 py-4"><div><h2 id="report-title" className="m-0 text-base font-semibold text-ink">Reporte de {subjectNames[subject].toLowerCase()} {periodNames[period]}</h2><p className="mb-0 mt-1 text-sm text-muted">Período: <strong className="font-semibold text-ink">{displayDate(start)}{range.endInclusive !== range.start ? ` – ${displayDate(localDayStart(range.endInclusive))}` : ""}</strong></p></div><ReportExportActions /> </header>
 
           {subject === "ventas" && <>
             <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3"><article className="grid gap-1 rounded-lg border border-stone-200 bg-white p-3"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Ventas registradas</span><strong className="text-xl font-semibold text-sage">{sales.length}</strong></article><article className="grid gap-1 rounded-lg border border-stone-200 bg-white p-3"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Unidades vendidas</span><strong className="text-xl font-semibold text-sage">{soldUnits}</strong></article><article className="grid gap-1 rounded-lg border border-stone-200 bg-white p-3"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Total vendido · ticket promedio</span><strong className="text-xl font-semibold text-sage">{money(salesTotal)}</strong><small className="text-xs text-muted">{money(averageTicket)} por venta</small></article></div>

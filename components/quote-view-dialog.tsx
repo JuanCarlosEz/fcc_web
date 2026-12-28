@@ -70,6 +70,50 @@ function QuotePreview({ quoteId }: { quoteId: string }) {
   const convertedId = quote.destinoId;
   return (
     <div className="grid gap-4">
+      <style>{`
+        @media print {
+          body.printing-quote-modal * { visibility: hidden !important; }
+          body.printing-quote-modal .action-dialog-backdrop {
+            position: absolute !important;
+            inset: 0 !important;
+            display: block !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            background: #fff !important;
+            backdrop-filter: none !important;
+            animation: none !important;
+            visibility: visible !important;
+          }
+          body.printing-quote-modal .action-dialog {
+            position: static !important;
+            width: 100% !important;
+            max-height: none !important;
+            overflow: visible !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            animation: none !important;
+          }
+          body.printing-quote-modal .action-dialog-header,
+          body.printing-quote-modal .quote-actions,
+          body.printing-quote-modal .quote-preview-actions { display: none !important; }
+          body.printing-quote-modal .action-dialog-body { overflow: visible !important; padding: 0 !important; }
+          body.printing-quote-modal .action-dialog-backdrop .quote-modal-document,
+          body.printing-quote-modal .action-dialog-backdrop .quote-modal-document * { visibility: visible !important; }
+          body.printing-quote-modal .quote-modal-document {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+          }
+          body.printing-quote-modal { background: #fff !important; }
+        }
+      `}</style>
       <div className="flex flex-wrap items-center justify-end gap-3 print:hidden">
         <button className="inline-flex min-h-10 items-center justify-center rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2" type="button" onClick={() => { document.body.classList.add("printing-quote-modal"); window.print(); }}>Descargar PDF</button>
         <span className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${quote.estado === "ACEPTADA" ? "bg-amber-100 text-amber-800" : quote.estado === "CONVERTIDA" ? "bg-emerald-100 text-emerald-800" : quote.estado === "RECHAZADA" ? "bg-red-100 text-red-800" : "bg-sky-100 text-sky-800"}`}>{statusLabels[quote.estado] ?? quote.estado}</span>

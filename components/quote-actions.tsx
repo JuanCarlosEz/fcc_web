@@ -21,7 +21,7 @@ export function QuoteActions({ id, tipo, estado, destinoId }: { id: string; tipo
   function convert() {
     startTransition(async () => { const result = await convertCotizacionAction(id, receiptType); pushToast(result.ok ? "success" : "error", result.message); if (result.ok) router.refresh(); });
   }
-  return <section className="grid gap-4 rounded-xl border border-stone-200 bg-ivory p-5 shadow-sm sm:p-6">
+  return <section className="quote-actions grid gap-4 rounded-xl border border-stone-200 bg-ivory p-5 shadow-sm sm:p-6">
     <h2 className="m-0 text-base font-semibold text-ink">Respuesta del cliente</h2>
     {estado === "ELABORADA" && <button className="min-h-10 w-fit rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut disabled:opacity-60" type="button" onClick={accept} disabled={pending}>{pending ? "Actualizando…" : "Marcar como aceptada"}</button>}
     {estado === "ACEPTADA" && tipo === "PEDIDO" && <div className="grid max-w-lg gap-3"><p className="m-0 text-sm text-muted">Convierte la cotización aceptada en un pedido usando los datos acordados.</p><button className="min-h-10 w-fit rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut disabled:opacity-60" type="button" onClick={convert} disabled={pending}>{pending ? "Creando pedido…" : "Convertir en pedido"}</button></div>}

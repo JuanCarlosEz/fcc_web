@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ModulePage } from "@/components/module-page";
+import { VendorCreateDialog } from "@/components/vendor-create-dialog";
 import { UsersTable } from "@/components/users-table";
+import { money } from "@/lib/caja-period";
 import { prisma } from "@/lib/prisma";
 
 export const instant = false;
@@ -12,16 +13,75 @@ export default async function UsuariosPage() {
   if (!session?.user) redirect("/login");
   if (session.user.role !== "ADMINISTRADOR") redirect("/inicio");
 
-  const users = await prisma.usuario.findMany({
-    select: {
-      id: true,
-      nombre: true,
-      apellidos: true,
-      correo: true,
-      rol: true,
-      activo: true,
-    },
-    orderBy: [{ rol: "asc" }, { nombre: "asc" }, { apellidos: "asc" }],
+  const [users, salesTotals, quoteTotals, orderTotals] = await Promise.all([
+    prisma.usuario.findMany({
+      select: {
+        id: true,
+        nombre: true,
+        apellidos: true,
+        correo: true,
+        rol: true,
+        activo: true,
+        ventas: {
+          take: 8,
+          orderBy: { creadoEn: "desc" },
+          select: { id: true, codigo: true, creadoEn: true, total: true, cliente: { select: { nombreRazonSocial: true } } },
+        },
+        cotizaciones: {
+          take: 8,
+          orderBy: { creadoEn: "desc" },
+          select: { id: true, codigo: true, creadoEn: true, total: true, cliente: { select: { nombreRazonSocial: true } } },
+        },
+        pedidos: {
+          take: 8,
+          orderBy: { creadoEn: "desc" },
+          select: { id: true, codigo: true, creadoEn: true, precioAcordado: true, cliente: { select: { nombreRazonSocial: true } } },
+        },
+        clientesCreados: {
+          take: 8,
+          orderBy: { creadoEn: "desc" },
+          select: { id: true, nombreRazonSocial: true, numeroDocumento: true, creadoEn: true },
+        },
+      },
+      orderBy: [{ rol: "asc" }, { nombre: "asc" }, { apellidos: "asc" }],
+    }),
+    prisma.venta.groupBy({ by: ["vendedorId"], _count: { _all: true }, _sum: { total: true } }),
+    prisma.cotizacion.groupBy({ by: ["vendedorId"], _count: { _all: true }, _sum: { total: true } }),
+    prisma.pedido.groupBy({ by: ["vendedorId"], _count: { _all: true }, _sum: { precioAcordado: true } }),
+  ]);
+
+  const salesByUser = new Map(salesTotals.map((item) => [item.vendedorId, item]));
+  const quotesByUser = new Map(quoteTotals.map((item) => [item.vendedorId, item]));
+  const ordersByUser = new Map(orderTotals.map((item) => [item.vendedorId, item]));
+  const dateTime = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
+  const usersWithActivity = users.map((user) => {
+    const { ventas, cotizaciones, pedidos, clientesCreados, ...userDetails } = user;
+    const actions = [
+      ...ventas.map((sale) => ({ id: `venta-${sale.id}`, tipo: "Venta", codigo: sale.codigo, cliente: sale.cliente.nombreRazonSocial, creadoEn: sale.creadoEn, importe: Number(sale.total) })),
+      ...cotizaciones.map((quote) => ({ id: `cotizacion-${quote.id}`, tipo: "Cotización", codigo: quote.codigo, cliente: quote.cliente.nombreRazonSocial, creadoEn: quote.creadoEn, importe: Number(quote.total) })),
+      ...pedidos.map((order) => ({ id: `pedido-${order.id}`, tipo: "Pedido", codigo: order.codigo, cliente: order.cliente.nombreRazonSocial, creadoEn: order.creadoEn, importe: Number(order.precioAcordado) })),
+      ...clientesCreados.map((client) => ({ id: `cliente-${client.id}`, tipo: "Cliente registrado", codigo: client.numeroDocumento, cliente: client.nombreRazonSocial, creadoEn: client.creadoEn, importe: null })),
+    ].sort((a, b) => b.creadoEn.getTime() - a.creadoEn.getTime()).slice(0, 8).map((action) => ({
+      id: action.id,
+      tipo: action.tipo,
+      codigo: action.codigo,
+      cliente: action.cliente,
+      fecha: dateTime.format(action.creadoEn),
+      importe: action.importe === null ? "" : money(action.importe),
+    }));
+
+    return {
+      ...userDetails,
+      activity: {
+        salesCount: salesByUser.get(user.id)?._count._all ?? 0,
+        salesAmount: money(Number(salesByUser.get(user.id)?._sum.total ?? 0)),
+        quotesCount: quotesByUser.get(user.id)?._count._all ?? 0,
+        quotesAmount: money(Number(quotesByUser.get(user.id)?._sum.total ?? 0)),
+        ordersCount: ordersByUser.get(user.id)?._count._all ?? 0,
+        ordersAmount: money(Number(ordersByUser.get(user.id)?._sum.precioAcordado ?? 0)),
+        recent: actions,
+      },
+    };
   });
 
   return (
@@ -30,13 +90,9 @@ export default async function UsuariosPage() {
       activeHref="/usuarios"
       adminOnly
       subtitle="Consulta los accesos del sistema y el estado de cada usuario."
-      toolbar={
-        <Link className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2" href="/usuarios/nuevo">
-          <span aria-hidden="true">+</span> Agregar nuevo vendedor
-        </Link>
-      }
+      toolbar={<VendorCreateDialog />}
     >
-      <UsersTable users={users} currentUserId={session.user.id} />
+      <UsersTable users={usersWithActivity} currentUserId={session.user.id} />
     </ModulePage>
   );
 }

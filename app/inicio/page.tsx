@@ -49,10 +49,10 @@ export default async function InicioPage() {
 
   const today = limaToday();
 
-  const [recentSales, clients, productRecords, todaySales, lowStockCount, recentQuotes] = await Promise.all([
+  const [recentSales, clients, productRecords, todaySales, lowStockCount, recentQuotes, recentOrders, recentClients] = await Promise.all([
     prisma.venta.findMany({
       where: isAdmin ? {} : { vendedorId: session.user.id },
-      take: 5,
+      take: 8,
       orderBy: { creadoEn: "desc" },
       select: {
         id: true, codigo: true, creadoEn: true, total: true,
@@ -85,11 +85,30 @@ export default async function InicioPage() {
     prisma.producto.count({ where: { stock: { lte: 5 } } }),
     isAdmin ? Promise.resolve([]) : prisma.cotizacion.findMany({
       where: { vendedorId: session.user.id },
-      take: 4,
+      take: 8,
       orderBy: { creadoEn: "desc" },
       select: { id: true, codigo: true, estado: true, total: true, creadoEn: true, cliente: { select: { nombreRazonSocial: true } } },
     }),
+    isAdmin ? Promise.resolve([]) : prisma.pedido.findMany({
+      where: { vendedorId: session.user.id },
+      take: 8,
+      orderBy: { creadoEn: "desc" },
+      select: { id: true, codigo: true, precioAcordado: true, creadoEn: true, cliente: { select: { nombreRazonSocial: true } } },
+    }),
+    isAdmin ? Promise.resolve([]) : prisma.cliente.findMany({
+      where: { creadoPorId: session.user.id },
+      take: 8,
+      orderBy: { creadoEn: "desc" },
+      select: { id: true, nombreRazonSocial: true, numeroDocumento: true, creadoEn: true },
+    }),
   ]);
+
+  const sellerActions = [
+    ...recentSales.map((sale) => ({ id: `venta-${sale.id}`, tipo: "Venta registrada", codigo: sale.codigo, cliente: sale.cliente.nombreRazonSocial, creadoEn: sale.creadoEn, importe: money(Number(sale.total)), href: `/ventas/${sale.id}`, icon: "sales" as const })),
+    ...recentQuotes.map((quote) => ({ id: `cotizacion-${quote.id}`, tipo: "Cotización elaborada", codigo: quote.codigo, cliente: quote.cliente.nombreRazonSocial, creadoEn: quote.creadoEn, importe: money(Number(quote.total)), href: `/cotizaciones/${quote.id}`, icon: "quotes" as const })),
+    ...recentOrders.map((order) => ({ id: `pedido-${order.id}`, tipo: "Pedido registrado", codigo: order.codigo, cliente: order.cliente.nombreRazonSocial, creadoEn: order.creadoEn, importe: money(Number(order.precioAcordado)), href: `/pedidos/${order.id}`, icon: "orders" as const })),
+    ...recentClients.map((client) => ({ id: `cliente-${client.id}`, tipo: "Cliente registrado", codigo: client.numeroDocumento, cliente: client.nombreRazonSocial, creadoEn: client.creadoEn, importe: "", href: "/clientes", icon: "clients" as const })),
+  ].sort((a, b) => b.creadoEn.getTime() - a.creadoEn.getTime()).slice(0, 8);
 
   const products = productRecords.map((p) => ({ ...p, precio: p.precio.toFixed(2) }));
 
@@ -201,19 +220,20 @@ export default async function InicioPage() {
   };
 
   const roleLabel = isAdmin ? "Administrador" : "Vendedor";
-  const quoteStatus: Record<string, string> = { ELABORADA: "Elaborada", ACEPTADA: "Aceptada", CONVERTIDA: "Convertida" };
 
   return (
     <ModulePage title="Inicio" activeHref="/inicio" hidePageHeading>
       <div className="grid gap-2.5">
 
 
-      <section aria-label="Resumen del día" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      <KpiCard icon="sales" label="Ventas hoy" value={String(todaySales._count._all)} hint={isAdmin ? "registradas en el día" : "tuyas hoy"} />
-          <KpiCard icon="cash" label="Monto hoy" value={money(Number(todaySales._sum.total ?? 0))} hint={isAdmin ? "total facturado hoy" : "facturado por ti hoy"} />
-          <KpiCard icon="clients" label="Clientes" value={String(clients.length)} hint="en el catálogo" />
-          <KpiCard icon="inventory" label="Stock bajo" value={String(lowStockCount)} hint={lowStockCount > 0 ? "productos por reponer" : "todo en orden"} tone={lowStockCount > 0 ? "alert" : "ok"} />
-        </section>
+        {isAdmin && (
+          <section aria-label="Resumen del día" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard icon="sales" label="Ventas hoy" value={String(todaySales._count._all)} hint="registradas en el día" />
+            <KpiCard icon="cash" label="Monto hoy" value={money(Number(todaySales._sum.total ?? 0))} hint="total facturado hoy" />
+            <KpiCard icon="clients" label="Clientes" value={String(clients.length)} hint="en el catálogo" />
+            <KpiCard icon="inventory" label="Stock bajo" value={String(lowStockCount)} hint={lowStockCount > 0 ? "productos por reponer" : "todo en orden"} tone={lowStockCount > 0 ? "alert" : "ok"} />
+          </section>
+        )}
 
         <div className="grid items-stretch gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
           <section className="min-w-0 rounded-card border border-line bg-ivory p-2 shadow-card" aria-labelledby="primary-heading">
@@ -301,32 +321,36 @@ export default async function InicioPage() {
               </div>
             </section>
           ) : (
-            <section className="grid content-start gap-3 rounded-card border border-line bg-ivory p-5 shadow-card" aria-labelledby="recent-quotes-heading">
+            <section className="grid content-start gap-3 rounded-card border border-line bg-ivory p-5 shadow-card" aria-labelledby="recent-actions-heading">
               <header>
-                <h2 id="recent-quotes-heading" className="m-0 text-[15px] font-semibold tracking-tight text-ink">Tus cotizaciones recientes</h2>
+                <h2 id="recent-actions-heading" className="m-0 text-[15px] font-semibold tracking-tight text-ink">Tus acciones recientes</h2>
               </header>
-              {recentQuotes.length ? (
+              {sellerActions.length ? (
                 <ul className="m-0 grid list-none gap-0 p-0">
-                  {recentQuotes.map((quote) => (
-                    <li key={quote.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-line/70 py-2.5 last:border-0">
-                      <span className="min-w-0">
-                        <strong className="block truncate text-[13px] font-semibold text-ink">{quote.cliente.nombreRazonSocial}</strong>
-                        <small className="font-mono text-xs text-muted">{quote.codigo}</small>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <strong className="block text-[13px] font-semibold text-ink tabular-nums">{money(Number(quote.total))}</strong>
-                        <small className="text-xs text-muted">{quoteStatus[quote.estado] ?? "Rechazada"}</small>
-                      </span>
+                  {sellerActions.map((action) => (
+                    <li key={action.id} className="border-b border-line/70 last:border-0">
+                      <Link href={action.href} className="group flex min-w-0 items-center gap-3 rounded-lg px-1 py-2.5 no-underline transition-colors hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-sage/10 text-sage" aria-hidden="true"><ModuleIcon name={action.icon} className="size-[18px]" /></span>
+                        <span className="grid min-w-0 flex-1 gap-0.5">
+                          <strong className="truncate text-[13px] font-semibold text-ink">{action.tipo}</strong>
+                          <small className="truncate text-xs text-muted">{action.cliente} · {action.codigo}</small>
+                          <small className="text-xs text-muted">{new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" }).format(action.creadoEn)}</small>
+                        </span>
+                        {action.importe && <b className="whitespace-nowrap text-right text-[13px] font-semibold text-ink tabular-nums">{action.importe}</b>}
+                        <ChevronRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                      </Link>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <div className="grid min-h-32 place-items-center gap-2 rounded-lg border border-dashed border-line px-3 py-4 text-center">
-                  <p className="m-0 text-sm text-muted">Todavía no tienes cotizaciones.</p>
-                  <QuoteCreateDialog clients={clients} products={products} today={today} successRedirect="/cotizaciones" triggerClass={btnPrimary} triggerContent="Crear cotización" />
+                  <p className="m-0 text-sm text-muted">Todavía no tienes acciones comerciales registradas.</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <QuoteCreateDialog clients={clients} products={products} today={today} successRedirect="/cotizaciones" triggerClass={btnPrimary} triggerContent="Crear cotización" />
+                    <PedidoCreateDialog clients={clients} successRedirect="/pedidos" triggerClass={btnGhost} triggerContent="Registrar pedido" />
+                  </div>
                 </div>
               )}
-              <Link className={`${btnGhost} self-start no-underline`} href="/cotizaciones">Ver cotizaciones</Link>
             </section>
           )}
         </div>

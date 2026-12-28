@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { createVendorAction } from "@/app/usuarios/actions";
@@ -12,7 +12,7 @@ const initialState: CreateVendorState = { status: "idle", message: "" };
 const field = "grid min-w-0 content-start gap-2 text-sm font-semibold text-stone-700";
 const control = "h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20";
 
-export function VendorRegistrationForm() {
+export function VendorRegistrationForm({ onSuccess, onCancel }: { onSuccess?: (message: string) => void; onCancel?: () => void } = {}) {
   const [state, formAction, pending] = useActionState(createVendorAction, initialState);
   const { formRef, preserveBeforeSubmit } = usePreserveFormOnError(state);
   const [password, setPassword] = useState("");
@@ -21,6 +21,10 @@ export function VendorRegistrationForm() {
 
   const passwordsMatch = password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
   const passwordsMismatch = password.length > 0 && confirmPassword.length > 0 && password !== confirmPassword;
+
+  useEffect(() => {
+    if (state.status === "success") onSuccess?.(state.message);
+  }, [onSuccess, state]);
 
   function validateRequiredFields(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget);
@@ -52,16 +56,18 @@ export function VendorRegistrationForm() {
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-ivory shadow-sm" aria-labelledby="vendor-form-title">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 px-5 py-4 sm:px-6">
-        <div>
-          <h2 className="m-0 text-lg font-semibold text-ink" id="vendor-form-title">Registrar vendedor</h2>
-          <p className="mb-0 mt-1 text-sm text-muted">Completa los datos para crear su acceso al sistema.</p>
+    <section className={`overflow-hidden rounded-2xl border border-stone-200 bg-ivory shadow-sm ${onSuccess ? "border-0 shadow-none" : ""}`}>
+      {!onSuccess && (
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 px-5 py-4 sm:px-6">
+          <div>
+            <h2 className="m-0 text-lg font-semibold text-ink" id="vendor-form-title">Registrar vendedor</h2>
+            <p className="mb-0 mt-1 text-sm text-muted">Completa los datos para crear su acceso al sistema.</p>
+          </div>
+          <span className="rounded-full bg-sage/10 px-3 py-1.5 text-[10px] font-bold tracking-wider text-sage">ROL: VENDEDOR</span>
         </div>
-        <span className="rounded-full bg-sage/10 px-3 py-1.5 text-[10px] font-bold tracking-wider text-sage">ROL: VENDEDOR</span>
-      </div>
+      )}
 
-      <form action={formAction} className="p-5 sm:p-6" ref={formRef} onSubmit={(event) => { preserveBeforeSubmit(event); validateRequiredFields(event); }}>
+      <form action={formAction} className={onSuccess ? "p-1" : "p-5 sm:p-6"} ref={formRef} onSubmit={(event) => { preserveBeforeSubmit(event); validateRequiredFields(event); }}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className={field}>
             <label htmlFor="nombres">Nombres</label>
@@ -93,16 +99,19 @@ export function VendorRegistrationForm() {
           </div>
         </div>
 
-        <ToastMessage state={state} />
-        {state.status === "success" && (
+        {(!onSuccess || state.status === "error") && <ToastMessage state={state} />}
+        {!onSuccess && state.status === "success" && (
           <Link className="mt-3 inline-block text-sm font-semibold text-sage underline" href="/usuarios">Volver a la lista de usuarios</Link>
         )}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
           <p className="m-0 text-xs text-muted">El rol queda asignado como Vendedor automáticamente.</p>
-          <button className="min-h-11 rounded-lg bg-sage px-5 text-sm font-semibold text-white transition hover:bg-walnut disabled:cursor-wait disabled:opacity-60" type="submit" disabled={pending}>
-            {pending ? "Registrando…" : "Registrar vendedor"}
-          </button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {onCancel && <button className="min-h-11 rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold text-ink transition hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={onCancel}>Cancelar</button>}
+            <button className="min-h-11 rounded-lg bg-sage px-5 text-sm font-semibold text-white transition hover:bg-walnut disabled:cursor-wait disabled:opacity-60" type="submit" disabled={pending}>
+              {pending ? "Registrando…" : "Registrar vendedor"}
+            </button>
+          </div>
         </div>
       </form>
     </section>
