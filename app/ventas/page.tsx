@@ -8,6 +8,7 @@ import { SaleCreateDialog } from "@/components/transaction-create-dialogs";
 import { prisma } from "@/lib/prisma";
 import { limaToday } from "@/lib/caja-period";
 import type { Prisma } from "@/src/generated/prisma/client";
+import { Plus } from "lucide-react";
 
 export const instant = false;
 
@@ -111,10 +112,9 @@ async function VentasPageContent({ searchParams }: { searchParams: SearchParams 
 
   return (
     <ModulePage
-      title="Ventas"
+      title="Gestión de ventas"
       activeHref="/ventas"
-      subtitle="Registra ventas, valida existencias y consulta sus comprobantes."
-      toolbar={<SaleCreateDialog clients={clients} products={products.map((product) => ({ ...product, precio: product.precio.toFixed(2) }))} />}
+      toolbar={<SaleCreateDialog clients={clients} products={products.map((product) => ({ ...product, precio: product.precio.toFixed(2) }))} triggerContent={<><Plus className="size-4" strokeWidth={2} aria-hidden="true" /> Registrar venta</>} />}
     >
       <SalesTable isAdmin={session.user.role === "ADMINISTRADOR"} filters={{ cliente, desde: effectiveStartDate ? desde : "", hasta: effectiveEndDate ? hasta : "", periodo: activePeriod }} sales={ventas.map((venta) => ({
         ...venta,

@@ -1,19 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { Plus, Ruler, Store, X } from "lucide-react";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createCotizacionAction, type QuoteFormState } from "@/app/cotizaciones/actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
 import { clientDocumentLabel } from "@/lib/client-document";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 export type QuoteClientOption = { id: string; nombreRazonSocial: string; tipoDocumento: string; numeroDocumento: string };
 export type QuoteProductOption = { id: string; codigo: string; nombre: string; precio: string; stock: number; colores: { id: string; nombre: string; stock: number }[] };
 type Line = { key: number; productoId: string; productoColorId: string; cantidad: string; precioUnitario: string };
 const initialState: QuoteFormState = { status: "idle", message: "" };
 const currency = (amount: number) => amount.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const labelClass = "grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600";
-const controlClass = "min-h-10 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-sage focus:ring-2 focus:ring-sage/20";
+const round = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
+const labelClass = "text-[13px] font-semibold leading-5 text-ink/80";
+const fieldClass = "grid min-w-0 content-start gap-1.5";
+const btnPrimary = "inline-flex min-h-10 min-w-36 items-center justify-center gap-1.5 rounded-md bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+const btnGhost = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#d5dae0] bg-white px-4 text-[13px] font-semibold text-ink no-underline transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
 
 export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { clients: QuoteClientOption[]; products: QuoteProductOption[]; today: string; onSuccess?: (message: string) => void; onCancel?: () => void }) {
   const [state, formAction, pending] = useActionState(createCotizacionAction, initialState);
@@ -23,16 +30,13 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
   const [lines, setLines] = useState<Line[]>([{ key: 1, productoId: "", productoColorId: "", cantidad: "1", precioUnitario: "" }]);
   const [customPrice, setCustomPrice] = useState("");
   const quoteItems = lines.filter((line) => line.productoId).map((line) => ({ productoId: line.productoId, productoColorId: line.productoColorId || null, cantidad: Number(line.cantidad), precioUnitario: line.precioUnitario }));
-  const storeTotal = Math.round((lines.reduce((sum, line) => sum + Number(line.precioUnitario || 0) * Math.max(0, Number(line.cantidad) || 0), 0) + Number.EPSILON) * 100) / 100;
-  const storeSubtotal = Math.round((storeTotal / 1.18 + Number.EPSILON) * 100) / 100;
-  const storeTax = Math.round((storeTotal - storeSubtotal + Number.EPSILON) * 100) / 100;
-  const customTotal = Number(customPrice || 0);
-  const customSubtotal = Math.round((customTotal / 1.18 + Number.EPSILON) * 100) / 100;
-  const customTax = Math.round((customTotal - customSubtotal + Number.EPSILON) * 100) / 100;
-  const quoteSummary = useMemo(() => type === "TIENDA"
-    ? { subtotal: storeSubtotal, tax: storeTax, total: storeTotal }
-    : { subtotal: customSubtotal, tax: customTax, total: customTotal },
-  [type, storeSubtotal, storeTax, storeTotal, customSubtotal, customTax, customTotal]);
+  const storeTotal = round(lines.reduce((sum, line) => sum + Number(line.precioUnitario || 0) * Math.max(0, Number(line.cantidad) || 0), 0));
+  const total = type === "TIENDA" ? storeTotal : Number(customPrice || 0);
+  const quoteSummary = useMemo(() => {
+    const subtotal = round(total / 1.18);
+    return { subtotal, tax: round(total - subtotal), total };
+  }, [total]);
+  const embedded = Boolean(onCancel);
 
   useEffect(() => {
     if (state.status !== "success" || !onSuccess || successHandled.current) return;
@@ -44,42 +48,62 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
   function addLine() { setLines((current) => [...current, { key: Math.max(0, ...current.map((item) => item.key)) + 1, productoId: "", productoColorId: "", cantidad: "1", precioUnitario: "" }]); }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-stone-200 bg-ivory shadow-sm">
-      <header className="border-b border-stone-200 px-5 py-4 sm:px-6"><h2 className="m-0 text-lg font-semibold text-ink">Datos de la cotización</h2><p className="mb-0 mt-1 text-sm text-muted">Elige el tipo de atención para mostrar los datos que necesitamos.</p></header>
-      {clients.length === 0 && <p className="m-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Primero registra un cliente para asociarlo a la cotización.</p>}
-      <form action={formAction} className="grid gap-5 p-5 sm:p-6" ref={formRef} onSubmit={preserveBeforeSubmit}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <label className={labelClass}>Cliente<select className={controlClass} name="clienteId" required defaultValue=""><option value="" disabled>Selecciona un cliente</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.nombreRazonSocial} — {clientDocumentLabel(client.tipoDocumento)}: {client.numeroDocumento}</option>)}</select></label>
-          <label className={labelClass}>Tipo de cotización<select className={controlClass} name="tipo" value={type} onChange={(event) => setType(event.target.value)}><option value="TIENDA">Mueble disponible en tienda</option><option value="PEDIDO">Pedido de mueble a medida</option></select></label>
+    <section className={embedded ? "" : "overflow-hidden rounded-card border border-line bg-white shadow-card"}>
+      <form action={formAction} className={`grid gap-3 ${embedded ? "" : "p-4 sm:p-5"}`} ref={formRef} onSubmit={preserveBeforeSubmit}>
+        <input type="hidden" name="tipo" value={type} />
+        <div className="flex gap-1 border-b border-line" role="group" aria-label="Tipo de cotización">
+          {([["TIENDA", "Disponible en tienda", Store], ["PEDIDO", "Pedido a medida", Ruler]] as const).map(([value, label, Icon]) => (
+            <button key={value} type="button" aria-pressed={type === value} onClick={() => setType(value)} className={`-mb-px flex min-h-10 items-center gap-1.5 rounded-t-md border-0 border-b-2 border-solid px-3 text-[13px] font-semibold ${type === value ? "border-sage bg-sage/10 text-sage-dark" : "border-transparent bg-transparent text-muted hover:bg-[#f3f4f6]"}`}>
+              <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />{label}
+            </button>
+          ))}
         </div>
-        <div className="rounded-xl border border-sage/15 bg-sage/5 px-4 py-3 text-sm text-stone-700" role="status">¿El mueble está en la tienda o es un pedido a medida? <strong className="ml-1 text-sage">{type === "TIENDA" ? "Está en tienda" : "Es un pedido a medida"}</strong></div>
+        {clients.length === 0 && <p className="m-0 rounded-lg border border-[#eadcbf] bg-[#fbf3e4] p-3 text-[13px] text-[#8a6422]">Primero registra un cliente para asociarlo a la cotización.</p>}
+        <div className={fieldClass}>
+          <label className={labelClass} htmlFor="clienteId">Cliente</label>
+          <Select id="clienteId" name="clienteId" required defaultValue=""><option value="" disabled>Selecciona un cliente</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.nombreRazonSocial} — {clientDocumentLabel(client.tipoDocumento)}: {client.numeroDocumento}</option>)}</Select>
+        </div>
 
-        {type === "TIENDA" ? <>
-          <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="m-0 text-sm font-semibold text-ink">Productos y precios</h3><button type="button" className="inline-flex min-h-9 items-center justify-center rounded-lg border border-sage/30 bg-white px-3 text-xs font-semibold text-sage transition hover:bg-sage/5" onClick={addLine}>+ Agregar producto</button></div>
-          <input type="hidden" name="items" value={JSON.stringify(quoteItems)} />
-          <div className="grid gap-3">{lines.map((line) => {
-            const product = products.find((item) => item.id === line.productoId);
-            const color = product?.colores.find((item) => item.id === line.productoColorId);
-            const max = color?.stock ?? product?.stock ?? 999;
-            return <div className="grid grid-cols-1 items-end gap-3 rounded-xl border border-stone-200 bg-white p-3 sm:grid-cols-2 xl:grid-cols-[minmax(180px,1.4fr)_minmax(130px,.9fr)_85px_minmax(130px,.9fr)_auto]" key={line.key}>
-              <label className={`${labelClass} sm:col-span-2 xl:col-span-1`}>Producto<select className={controlClass} required value={line.productoId} onChange={(event) => { const selected = products.find((item) => item.id === event.target.value); updateLine(line.key, { productoId: event.target.value, productoColorId: "", precioUnitario: selected?.precio ?? "" }); }}><option value="">Selecciona un producto</option>{products.map((item) => <option value={item.id} key={item.id} disabled={item.stock < 1}>{item.nombre} ({item.codigo}) · stock {item.stock}</option>)}</select></label>
-              {product?.colores.length ? <label className={labelClass}>Color<select className={controlClass} required value={line.productoColorId} onChange={(event) => updateLine(line.key, { productoColorId: event.target.value })}><option value="">Selecciona color</option>{product.colores.map((item) => <option key={item.id} value={item.id} disabled={item.stock < 1}>{item.nombre} · {item.stock} disp.</option>)}</select></label> : <span className="self-center text-xs text-muted">{product ? "Sin variante de color" : ""}</span>}
-              <label className={labelClass}>Cantidad<input className={controlClass} type="number" min="1" max={max} step="1" required value={line.cantidad} onChange={(event) => updateLine(line.key, { cantidad: event.target.value })} /></label>
-              <label className={labelClass}>Precio unitario (S/)<input className={controlClass} type="number" min="0.01" max="9999999999.99" step="0.01" required value={line.precioUnitario} onChange={(event) => updateLine(line.key, { precioUnitario: event.target.value })} /></label>
-              <button type="button" className="min-h-10 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50" onClick={() => setLines((current) => current.length > 1 ? current.filter((item) => item.key !== line.key) : [{ ...line, productoId: "", productoColorId: "", precioUnitario: "" }])} disabled={lines.length === 1}>Quitar</button>
-            </div>;
-          })}</div>
-        </> : <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <label className={labelClass}>Tipo de mueble<input className={controlClass} name="tipoMueble" required minLength={2} maxLength={120} placeholder="Ej. Ropero de tres puertas" /></label>
-          <label className={labelClass}>Fecha acordada de entrega<input className={controlClass} name="fechaEntrega" type="date" min={today} required /></label>
-          <label className={`${labelClass} md:col-span-2`}>Especificaciones solicitadas<textarea className={`${controlClass} min-h-24 resize-y`} name="especificaciones" minLength={2} maxLength={5000} rows={4} required placeholder="Medidas, materiales, distribución y acabados acordados" /></label>
-          <label className={labelClass}>Precio total acordado (S/)<input className={controlClass} name="precioAcordado" type="number" min="0.01" max="9999999999.99" step="0.01" value={customPrice} onChange={(event) => setCustomPrice(event.target.value)} required /><small className="font-normal text-muted">Este precio incluye IGV y se usará al convertirla en pedido.</small></label>
-        </div>}
+        {type === "TIENDA" ? (
+          <div className="rounded-lg border border-line bg-white">
+            <input type="hidden" name="items" value={JSON.stringify(quoteItems)} />
+            <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+              <span className={labelClass}>Productos y precios</span>
+              <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#d5dae0] bg-white px-3 text-xs font-semibold text-ink hover:bg-[#f3f4f6]" onClick={addLine}><Plus className="size-4 text-sage" aria-hidden="true" /> Agregar</button>
+            </div>
+            <div className="divide-y divide-line">{lines.map((line) => {
+              const product = products.find((item) => item.id === line.productoId);
+              const color = product?.colores.find((item) => item.id === line.productoColorId);
+              const max = color?.stock ?? product?.stock ?? 999;
+              return (
+                <div className="grid grid-cols-2 items-end gap-3 p-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_90px_130px_36px]" key={line.key}>
+                  <label className={`${fieldClass} ${labelClass} col-span-2 lg:col-span-1`}>Producto<Select required value={line.productoId} onChange={(event) => { const selected = products.find((item) => item.id === event.target.value); updateLine(line.key, { productoId: event.target.value, productoColorId: "", precioUnitario: selected?.precio ?? "" }); }}><option value="">Selecciona un producto</option>{products.map((item) => <option value={item.id} key={item.id} disabled={item.stock < 1}>{item.nombre} ({item.codigo}) · stock {item.stock}</option>)}</Select></label>
+                  <label className={`${fieldClass} ${labelClass} col-span-2 lg:col-span-1`}>Color<Select required disabled={!product?.colores.length} value={line.productoColorId} onChange={(event) => updateLine(line.key, { productoColorId: event.target.value })}><option value="">{product && !product.colores.length ? "Sin variantes" : "Selecciona color"}</option>{product?.colores.map((item) => <option key={item.id} value={item.id} disabled={item.stock < 1}>{item.nombre} · {item.stock} disp.</option>)}</Select></label>
+                  <label className={`${fieldClass} ${labelClass}`}>Cantidad<Input type="number" min="1" max={max} step="1" required value={line.cantidad} onChange={(event) => updateLine(line.key, { cantidad: event.target.value })} /></label>
+                  <label className={`${fieldClass} ${labelClass}`}>Precio (S/)<Input type="number" min="0.01" max="9999999999.99" step="0.01" required value={line.precioUnitario} onChange={(event) => updateLine(line.key, { precioUnitario: event.target.value })} /></label>
+                  <button type="button" className="col-span-2 grid size-9 place-items-center justify-self-end rounded-md border-0 bg-transparent text-[#8b9298] hover:bg-red-50 hover:text-red-600 disabled:opacity-40 lg:col-span-1" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))} disabled={lines.length === 1} aria-label="Quitar producto" title="Quitar producto"><X className="size-4" aria-hidden="true" /></button>
+                </div>
+              );
+            })}</div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-3">
+            <label className={`${fieldClass} ${labelClass}`}>Tipo de mueble<Input name="tipoMueble" required minLength={2} maxLength={120} placeholder="Ej. Ropero de tres puertas" /></label>
+            <label className={`${fieldClass} ${labelClass}`}>Fecha de entrega<Input name="fechaEntrega" type="date" min={today} required /></label>
+            <label className={`${fieldClass} ${labelClass}`}>Precio con IGV (S/)<Input name="precioAcordado" type="number" min="0.01" max="9999999999.99" step="0.01" value={customPrice} onChange={(event) => setCustomPrice(event.target.value)} required /></label>
+            <label className={`${fieldClass} ${labelClass} sm:col-span-3`}>Especificaciones solicitadas<Textarea name="especificaciones" minLength={2} maxLength={5000} rows={3} required placeholder="Medidas, materiales, distribución y acabados" /></label>
+          </div>
+        )}
 
-        <dl className="ml-auto w-full max-w-sm divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm"><div className="flex justify-between gap-4 py-2 text-stone-600"><dt>Subtotal</dt><dd className="m-0">S/ {currency(quoteSummary.subtotal)}</dd></div><div className="flex justify-between gap-4 py-2 text-stone-600"><dt>IGV (18 %)</dt><dd className="m-0">S/ {currency(quoteSummary.tax)}</dd></div><div className="flex justify-between gap-4 border-t-2 border-sage py-3 font-bold text-sage"><dt>Total cotizado</dt><dd className="m-0">S/ {currency(quoteSummary.total)}</dd></div></dl>
+        <dl className="m-0 grid grid-cols-3 gap-2">
+          {[["Subtotal", quoteSummary.subtotal], ["IGV (18 %)", quoteSummary.tax], ["Total", quoteSummary.total]].map(([label, value]) => <div className={`min-w-0 rounded-lg px-3 py-2 ${label === "Total" ? "bg-sage/10" : "bg-[#f8f9fa]"}`} key={label}><dt className="text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{label}</dt><dd className={`m-0 mt-0.5 break-words text-sm font-semibold tabular-nums ${label === "Total" ? "text-sage" : "text-ink"}`}>S/ {currency(Number(value))}</dd></div>)}
+        </dl>
         {onSuccess ? <ToastMessage state={state.status === "error" ? state : { status: "idle", message: "" }} /> : <ToastRedirect state={state} href="/cotizaciones" />}
-        {!onSuccess && state.status === "success" && state.cotizacionId && <p className="m-0 text-sm"><Link className="font-semibold text-sage underline" href={`/cotizaciones/${state.cotizacionId}`}>Abrir cotización {state.codigo}</Link></p>}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">{onCancel ? <button className="rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:bg-stone-100" type="button" onClick={onCancel}>Cancelar</button> : <Link className="px-3 py-2 text-sm font-semibold text-sage hover:underline" href="/cotizaciones">Cancelar</Link>}<button className="inline-flex min-h-11 items-center justify-center rounded-lg bg-sage px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60" type="submit" disabled={pending || clients.length === 0 || (type === "TIENDA" && !products.length) || state.status === "success"}>{pending ? "Guardando cotización…" : "Elaborar cotización"}</button></footer>
+        {!onSuccess && state.status === "success" && state.cotizacionId && <Link className="text-sm font-semibold text-sage hover:underline" href={`/cotizaciones/${state.cotizacionId}`}>Abrir cotización {state.codigo}</Link>}
+        <div className="flex flex-col-reverse justify-end gap-2 border-t border-line pt-3 sm:flex-row">
+          {onCancel ? <button className={btnGhost} type="button" onClick={onCancel}>Cancelar</button> : <Link className={btnGhost} href="/cotizaciones">Cancelar</Link>}
+          <button className={btnPrimary} type="submit" disabled={pending || clients.length === 0 || (type === "TIENDA" && !products.length) || state.status === "success"}>{pending ? "Guardando…" : "Elaborar cotización"}</button>
+        </div>
       </form>
     </section>
   );

@@ -27,8 +27,7 @@ export default async function NuevaVentaPage() {
     <ModulePage
       title="Registrar venta"
       activeHref="/ventas"
-      subtitle="Selecciona al cliente, agrega productos y confirma las cantidades."
-      toolbar={<a className="rounded-lg px-3 py-2 text-sm font-semibold text-sage hover:bg-sage/5" href="/ventas">Volver a ventas</a>}
+      toolbar={<a className="rounded-md px-3 py-2 text-[13px] font-semibold text-sage no-underline hover:bg-[#f3f4f6]" href="/ventas">Volver a ventas</a>}
     >
       <SaleForm
         clients={clients}

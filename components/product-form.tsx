@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, ImagePlus, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ImagePlus, Images, Info, Star, X } from "lucide-react";
 import {
   createProductAction,
   updateProductAction,
@@ -345,7 +345,29 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
   return (
     <section ref={sectionRef} className={onSuccess ? "min-h-0 flex-1 overflow-y-auto" : "overflow-hidden rounded-card border border-line bg-white shadow-card"}>
       <form action={formAction} className="px-4 sm:px-5" ref={formRef} onSubmit={handleSubmit} noValidate>
-      <div className="sticky top-0 z-10 -mx-4 mb-3 bg-white px-4 py-3 sm:-mx-5 sm:px-5">
+      <div className={`sticky top-0 z-10 -mx-4 mb-3 bg-white px-4 sm:-mx-5 sm:px-5 ${isEditing ? "border-b border-line pt-2" : "py-3"}`}>
+        {isEditing ? (
+          <nav className="flex gap-1" aria-label="Secciones del producto">
+            {STEPS.map((item) => {
+              const active = step === item.n;
+              const Icon = item.n === 1 ? Info : Images;
+              const hasError = item.n === 1 ? !infoValid : !(heightValid && widthValid && depthValid);
+              return (
+                <button
+                  key={item.n}
+                  type="button"
+                  onClick={() => goToStep(item.n)}
+                  aria-current={active ? "page" : undefined}
+                  className={`-mb-px flex min-h-10 cursor-pointer items-center gap-1.5 rounded-t-md border-0 border-b-2 border-solid px-3 py-2 text-left text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage ${active ? "border-sage bg-sage/10 text-sage-dark" : "border-transparent bg-transparent text-muted hover:bg-[#f3f4f6] hover:text-ink"}`}
+                >
+                  <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  {item.label}
+                  {hasError && <span className="size-2 shrink-0 rounded-full bg-red-600" role="img" aria-label="Tiene campos por corregir" />}
+                </button>
+              );
+            })}
+          </nav>
+        ) : (
           <ol className="m-0 flex list-none items-center gap-3 p-0" aria-label="Progreso del formulario">
             {STEPS.map((item, index) => {
               const done = step > item.n;
@@ -367,7 +389,8 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
               );
             })}
           </ol>
-        </div>
+        )}
+      </div>
 
         {/* Sección 1 · Información */}
         <div className={step === 1 ? "grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-3" : "hidden"}>

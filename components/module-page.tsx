@@ -43,7 +43,6 @@ export function ModulePage(props: ModulePageProps) {
 async function ModulePageContent({
   title,
   activeHref,
-  subtitle = "",
   adminOnly = false,
   hidePageHeading = false,
   children,
@@ -99,15 +98,11 @@ async function ModulePageContent({
       content={
         <section key={activeHref} className="w-full min-w-0 px-3 pb-6 pt-4">
           {!hidePageHeading && (
-            <header className="mb-8 print:hidden">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[.16em] text-brass">Módulo</p>
-                  <h1 className="m-0 text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]">{title}</h1>
-                </div>
+            <header className="mb-3 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="m-0 text-lg font-semibold tracking-tight text-ink">{title}</h1>
                 {toolbar}
               </div>
-              {subtitle && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{subtitle}</p>}
             </header>
           )}
           {children ?? (
