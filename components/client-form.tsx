@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
+import { UserRoundPlus } from "lucide-react";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
 import { Button } from "@/components/ui/button";
+import { SuccessMorphButton } from "@/components/success-morph-button";
 import {
   createClientAction,
   updateClientAction,
@@ -35,7 +37,6 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
     : createClientAction;
   const [state, formAction, pending] = useActionState(action, initialState);
   const { formRef, preserveBeforeSubmit } = usePreserveFormOnError(state);
-  const successHandled = useRef(false);
   const documentTypeLabel = documentType === "CARNET_EXTRANJERIA" ? "Carnet de Extranjería" : documentType;
   const isEditing = Boolean(client?.id);
   const nameIsValid = nameValue.trim().length >= 2 && nameValue.trim().length <= 150;
@@ -47,12 +48,6 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
       ? `Faltan ${documentLimits.min - documentNumber.length} dígitos para el mínimo de ${documentLimits.min}.`
       : `El máximo permitido es ${documentLimits.max} dígitos.`;
   const phoneIsValid = /^\d{9}$/.test(phoneNumber);
-
-  useEffect(() => {
-    if (state.status !== "success" || !onSuccess || successHandled.current) return;
-    successHandled.current = true;
-    onSuccess(state.message);
-  }, [state, onSuccess]);
 
   return (
     <section className={`client-form-card overflow-hidden ${onSuccess ? "" : "rounded-card border border-line bg-ivory shadow-card"}`}>
@@ -155,9 +150,15 @@ export function ClientForm({ client, onSuccess, onCancel }: { client?: ClientFor
           ) : (
             <Link className="back-link inline-flex min-h-10 items-center justify-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium text-stone-700 transition hover:bg-stone-50" href="/clientes">Cancelar</Link>
           )}
-          <Button className="min-w-40 bg-sage hover:bg-walnut" type="submit" disabled={pending}>
-            {pending ? "Guardando…" : isEditing ? "Guardar cambios" : "Registrar cliente"}
-          </Button>
+          <SuccessMorphButton
+            label={isEditing ? "Guardar cambios" : "Registrar cliente"}
+            pendingLabel="Guardando…"
+            success={state.status === "success" && Boolean(onSuccess)}
+            pending={pending}
+            onSuccessComplete={() => onSuccess?.(state.message)}
+            width={isEditing ? 190 : 210}
+            Icon={UserRoundPlus}
+          />
         </div>
       </form>
     </section>

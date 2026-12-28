@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { useActionState, useMemo, useState } from "react";
+import { Plus, ShoppingCart, X } from "lucide-react";
 import { createSaleAction, type SaleFormState } from "@/app/ventas/actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { clientDocumentLabel } from "@/lib/client-document";
+import { SuccessMorphButton } from "@/components/success-morph-button";
 
 export type SaleClientOption = {
   id: string;
@@ -42,19 +43,12 @@ function roundMoney(value: number) {
 export function SaleForm({ clients, products, onSuccess, onCancel }: { clients: SaleClientOption[]; products: SaleProductOption[]; onSuccess?: (message: string) => void; onCancel?: () => void }) {
   const [state, formAction, pending] = useActionState(createSaleAction, initialState);
   const { formRef, preserveBeforeSubmit } = usePreserveFormOnError(state);
-  const successHandled = useRef(false);
   const [lines, setLines] = useState<SaleLine[]>([{ key: 1, productoId: "", productoColorId: "", cantidad: "1" }]);
   const [discountPercent, setDiscountPercent] = useState("0");
   const [receiptType, setReceiptType] = useState("NOTA_VENTA");
   const [clientId, setClientId] = useState("");
   const selectedClient = clients.find((client) => client.id === clientId);
   const embedded = Boolean(onCancel);
-
-  useEffect(() => {
-    if (state.status !== "success" || !onSuccess || successHandled.current) return;
-    successHandled.current = true;
-    onSuccess(state.message);
-  }, [state, onSuccess]);
 
   const totals = useMemo(() => {
     const grossTotal = lines.reduce((sum, line) => {
@@ -168,9 +162,16 @@ export function SaleForm({ clients, products, onSuccess, onCancel }: { clients: 
         {!onSuccess && state.status === "success" && state.ventaId && <Link className="text-sm font-semibold text-sage hover:underline" href={`/ventas/${state.ventaId}`}>Ver comprobante {state.codigo}</Link>}
         <div className="flex flex-col-reverse justify-end gap-2 border-t border-line pt-3 sm:flex-row">
           {onCancel ? <button className={btnGhost} type="button" onClick={onCancel}>Cancelar</button> : <Link className={btnGhost} href="/ventas">Volver a ventas</Link>}
-          <button className={btnPrimary} type="submit" disabled={pending || clients.length === 0 || products.length === 0 || state.status === "success"}>
-            {pending ? "Registrando…" : "Registrar venta"}
-          </button>
+          <SuccessMorphButton
+            label="Registrar venta"
+            pendingLabel="Registrando…"
+            success={state.status === "success" && Boolean(onSuccess)}
+            pending={pending}
+            disabled={clients.length === 0 || products.length === 0}
+            onSuccessComplete={() => onSuccess?.(state.message)}
+            width={190}
+            Icon={ShoppingCart}
+          />
         </div>
       </form>
     </section>

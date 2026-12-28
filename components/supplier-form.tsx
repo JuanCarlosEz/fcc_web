@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useState, type FormEvent } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ThumbsUp, Truck } from "lucide-react";
+import { useActionState, useState, type FormEvent } from "react";
+import { Truck } from "lucide-react";
 import Link from "next/link";
 import { createProveedorAction, updateProveedorAction, type SupplierFormState } from "@/app/proveedores/actions";
 import { ToastMessage } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
+import { SuccessMorphButton } from "@/components/success-morph-button";
 
 export type ProductOption = { id: string; codigo: string; nombre: string };
 export type SupplierFormValues = {
@@ -78,12 +78,6 @@ export function SupplierForm({ products, supplier, onSuccess, onCancel }: { prod
   const [selectedProducts, setSelectedProducts] = useState<string[]>(supplier?.productoIds ?? []);
   const [touched, setTouched] = useState<Partial<Record<FieldName | "productoIds", boolean>>>({});
 
-  useEffect(() => {
-    if (state.status !== "success" || !onSuccess) return;
-    const closeTimer = window.setTimeout(() => onSuccess(state.message), 1200);
-    return () => window.clearTimeout(closeTimer);
-  }, [state, onSuccess]);
-
   function changeField(name: FieldName, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
     setTouched((current) => ({ ...current, [name]: true }));
@@ -143,47 +137,16 @@ export function SupplierForm({ products, supplier, onSuccess, onCancel }: { prod
     {onSuccess ? <ToastMessage state={state.status === "error" ? state : { status: "idle", message: "" }} /> : <ToastMessage state={state} />}
     <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 pt-4 sm:col-span-2">
       {onCancel ? <button className="min-h-10 rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 hover:bg-stone-50" type="button" onClick={onCancel}>Cancelar</button> : <Link className="px-3 py-2 text-sm font-semibold text-sage hover:underline" href="/proveedores">Cancelar</Link>}
-      <motion.button
-        className="relative inline-flex shrink-0 items-center justify-center overflow-hidden bg-sage font-semibold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 disabled:cursor-default"
-        type="submit"
-        disabled={pending || state.status === "success" || products.length === 0}
-        aria-label={state.status === "success" ? "Proveedor registrado correctamente" : isEditing ? "Guardar cambios del proveedor" : "Registrar nuevo proveedor"}
-        animate={state.status === "success"
-          ? { width: 64, height: 64, borderRadius: 999, backgroundColor: "#16a34a" }
-          : { width: isEditing ? 168 : 252, height: 44, borderRadius: 12, backgroundColor: "#557765" }}
-        transition={{ type: "spring", stiffness: 280, damping: 25, mass: 0.75 }}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          {state.status === "success" ? (
-            <motion.span
-              key="supplier-success"
-              className="relative grid size-9 place-items-center"
-              initial={{ opacity: 0, scale: 0.35, rotate: -18 }}
-              animate={{ opacity: 1, scale: [0.35, 1.18, 1], rotate: 0 }}
-              exit={{ opacity: 0, scale: 0.5 }}
-              transition={{ type: "spring", stiffness: 520, damping: 13 }}
-              aria-hidden="true"
-            >
-              <ThumbsUp className="size-6" strokeWidth={2.4} />
-              <motion.span className="absolute -bottom-1 -right-2 grid size-5 place-items-center rounded-full bg-white text-green-700 shadow-sm" initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }} transition={{ type: "spring", stiffness: 500, damping: 12, delay: 0.08 }}>
-                <Truck className="size-3" strokeWidth={2.5} />
-              </motion.span>
-            </motion.span>
-          ) : (
-            <motion.span
-              key="supplier-idle"
-              className="inline-flex min-w-max items-center justify-center gap-2 px-4 text-sm"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: "easeOut" }}
-            >
-              {pending ? <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" /> : <Truck className="size-[18px]" strokeWidth={2} aria-hidden="true" />}
-              {pending ? "Guardando…" : isEditing ? "Guardar cambios" : "Registrar nuevo proveedor"}
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </motion.button>
+      <SuccessMorphButton
+        label={isEditing ? "Guardar cambios" : "Registrar nuevo proveedor"}
+        pendingLabel="Guardando…"
+        success={state.status === "success" && Boolean(onSuccess)}
+        pending={pending}
+        disabled={products.length === 0}
+        onSuccessComplete={() => onSuccess?.(state.message)}
+        width={isEditing ? 190 : 252}
+        Icon={Truck}
+      />
     </div>
   </form>;
 }

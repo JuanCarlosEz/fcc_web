@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, ImagePlus, Images, Info, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ImagePlus, Images, Info, PackagePlus, Star, X } from "lucide-react";
 import {
   createProductAction,
   updateProductAction,
@@ -12,6 +12,7 @@ import { ProductCategoryManager, type ProductCategoryOption } from "@/components
 import { createProductImageSignature } from "@/app/productos/image-actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
+import { SuccessMorphButton } from "@/components/success-morph-button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,7 +73,6 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
   const [state, formAction, pending] = useActionState(action, initialState);
   const { formRef, preserveBeforeSubmit } = usePreserveFormOnError(state);
   const sectionRef = useRef<HTMLElement>(null);
-  const successHandled = useRef(false);
   const [step, setStep] = useState<1 | 2>(1);
   const initialImageUrls = product?.imagenesUrl?.length ? product.imagenesUrl : product?.imagenUrl ? [product.imagenUrl] : [];
   const initialImageIds = product?.imagenesPublicId?.length ? product.imagenesPublicId : product?.imagenPublicId ? [product.imagenPublicId] : [];
@@ -108,12 +108,6 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
   const imageOk = imageStatus.includes("correctamente") || imageStatus.includes("seleccionada") || imageStatus.includes("principal");
   const savedItems = items.filter((item): item is SavedImage => item.kind === "saved");
   const infoValid = nameValid && Boolean(categoryValue) && priceValid && stockValid;
-
-  useEffect(() => {
-    if (state.status !== "success" || !onSuccess || successHandled.current) return;
-    successHandled.current = true;
-    onSuccess(state.message);
-  }, [state, onSuccess]);
 
   useEffect(() => () => previewUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
@@ -533,9 +527,17 @@ export function ProductForm({ product, suggestedCode, categories, onSuccess, onC
           {!isEditing && step === 1 ? (
             <button key="next" className={btnPrimary} type="button" onClick={goNext}>Siguiente <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
           ) : (
-            <button key="submit" className={btnPrimary} type="submit" disabled={busy}>
-              {imageIsUploading ? "Guardando imágenes…" : busy ? "Guardando…" : isEditing ? "Guardar cambios" : "Registrar producto"}
-            </button>
+            <SuccessMorphButton
+              key="submit"
+              label={isEditing ? "Guardar cambios" : "Registrar producto"}
+              pendingLabel={imageIsUploading ? "Guardando imágenes…" : "Guardando…"}
+              success={state.status === "success" && Boolean(onSuccess)}
+              pending={busy}
+              disabled={imageIsUploading}
+              onSuccessComplete={() => onSuccess?.(state.message)}
+              width={isEditing ? 190 : 220}
+              Icon={PackagePlus}
+            />
           )}
         </div>
       </form>

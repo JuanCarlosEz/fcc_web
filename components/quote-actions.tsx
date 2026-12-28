@@ -31,7 +31,6 @@ export function QuoteActions({ id, tipo, estado }: { id: string; tipo: "TIENDA" 
         {estado === "ACEPTADA" && tipo === "PEDIDO" && "Convierte la cotización aceptada en un pedido con los datos acordados."}
         {estado === "ACEPTADA" && tipo === "TIENDA" && "Se volverá a comprobar el stock antes de registrar la venta."}
         {estado === "CONVERTIDA" && "Cotización convertida correctamente."}
-        {estado === "RECHAZADA" && "El cliente rechazó esta cotización."}
       </p>
     </div>
     {estado === "ELABORADA" && <button className={buttonClass} type="button" onClick={accept} disabled={pending}>{pending ? "Actualizando…" : "Marcar como aceptada"}</button>}

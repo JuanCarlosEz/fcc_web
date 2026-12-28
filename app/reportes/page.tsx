@@ -15,7 +15,7 @@ const one = (value: string | string[] | undefined, fallback: string) => typeof v
 const periodNames: Record<ReportPeriod, string> = { hoy: "de hoy", "7dias": "de los últimos 7 días", "30dias": "de los últimos 30 días", manual: "por rango manual" };
 const receiptNames: Record<string, string> = { NOTA_VENTA: "Nota de venta", BOLETA: "Boleta", FACTURA: "Factura" };
 const quoteTypeNames: Record<string, string> = { TIENDA: "Mueble en tienda", PEDIDO: "Pedido a medida" };
-const quoteStatusNames: Record<string, string> = { ELABORADA: "Elaborada", ACEPTADA: "Aceptada", CONVERTIDA: "Convertida", RECHAZADA: "Rechazada" };
+const quoteStatusNames: Record<string, string> = { ELABORADA: "Elaborada", ACEPTADA: "Aceptada", CONVERTIDA: "Convertida" };
 const orderStatusNames: Record<string, string> = { PENDIENTE: "Pendiente", EN_ELABORACION: "En elaboración", LISTO_PARA_ENTREGA: "Listo para entrega", ENTREGADO: "Entregado" };
 const subjectNames = { ventas: "Ventas", cotizaciones: "Cotizaciones", pedidos: "Pedidos", caja: "Ingresos y egresos" } as const;
 type ReportSubject = keyof typeof subjectNames;

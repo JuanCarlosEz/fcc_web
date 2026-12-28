@@ -20,7 +20,7 @@ type QuoteListItem = {
   estado: string;
 };
 
-const statusLabels: Record<string, string> = { ELABORADA: "Elaborada", ACEPTADA: "Aceptada", CONVERTIDA: "Convertida", RECHAZADA: "Rechazada" };
+const statusLabels: Record<string, string> = { ELABORADA: "Elaborada", ACEPTADA: "Aceptada", CONVERTIDA: "Convertida" };
 const limaDay = (value: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(new Date(value));
 const showDay = (value: string) => limaDay(value).split("-").reverse().join("/");
 const typeLabel = (tipo: QuoteListItem["tipo"]) => (tipo === "TIENDA" ? "En tienda" : "A medida");

@@ -1,10 +1,9 @@
-export const quoteStatusLabels: Record<string, string> = { ELABORADA: "Elaborada", ACEPTADA: "Aceptada", CONVERTIDA: "Convertida", RECHAZADA: "Rechazada" };
+export const quoteStatusLabels: Record<string, string> = { ELABORADA: "Elaborada", ACEPTADA: "Aceptada", CONVERTIDA: "Convertida" };
 
 const tones: Record<string, string> = {
   ELABORADA: "bg-[#dfecf0] text-sage",
   ACEPTADA: "bg-[#f6ead3] text-[#85591c]",
   CONVERTIDA: "bg-[#e8eed6] text-[#4f5c24]",
-  RECHAZADA: "bg-mahogany/10 text-mahogany",
 };
 
 export const quoteBadge = (estado: string) =>

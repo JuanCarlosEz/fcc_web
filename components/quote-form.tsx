@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Ruler, Store, X } from "lucide-react";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { FileText, Plus, Ruler, Store, X } from "lucide-react";
+import { useActionState, useMemo, useState } from "react";
 import { createCotizacionAction, type QuoteFormState } from "@/app/cotizaciones/actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
@@ -10,6 +10,7 @@ import { clientDocumentLabel } from "@/lib/client-document";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { SuccessMorphButton } from "@/components/success-morph-button";
 
 export type QuoteClientOption = { id: string; nombreRazonSocial: string; tipoDocumento: string; numeroDocumento: string };
 export type QuoteProductOption = { id: string; codigo: string; nombre: string; precio: string; stock: number; colores: { id: string; nombre: string; stock: number }[] };
@@ -25,7 +26,6 @@ const btnGhost = "inline-flex min-h-10 items-center justify-center gap-1.5 round
 export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { clients: QuoteClientOption[]; products: QuoteProductOption[]; today: string; onSuccess?: (message: string) => void; onCancel?: () => void }) {
   const [state, formAction, pending] = useActionState(createCotizacionAction, initialState);
   const { formRef, preserveBeforeSubmit } = usePreserveFormOnError(state);
-  const successHandled = useRef(false);
   const [type, setType] = useState("TIENDA");
   const [lines, setLines] = useState<Line[]>([{ key: 1, productoId: "", productoColorId: "", cantidad: "1", precioUnitario: "" }]);
   const [customPrice, setCustomPrice] = useState("");
@@ -37,12 +37,6 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
     return { subtotal, tax: round(total - subtotal), total };
   }, [total]);
   const embedded = Boolean(onCancel);
-
-  useEffect(() => {
-    if (state.status !== "success" || !onSuccess || successHandled.current) return;
-    successHandled.current = true;
-    onSuccess(state.message);
-  }, [state, onSuccess]);
 
   function updateLine(key: number, changes: Partial<Line>) { setLines((current) => current.map((line) => line.key === key ? { ...line, ...changes } : line)); }
   function addLine() { setLines((current) => [...current, { key: Math.max(0, ...current.map((item) => item.key)) + 1, productoId: "", productoColorId: "", cantidad: "1", precioUnitario: "" }]); }
@@ -102,7 +96,16 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
         {!onSuccess && state.status === "success" && state.cotizacionId && <Link className="text-sm font-semibold text-sage hover:underline" href={`/cotizaciones/${state.cotizacionId}`}>Abrir cotización {state.codigo}</Link>}
         <div className="flex flex-col-reverse justify-end gap-2 border-t border-line pt-3 sm:flex-row">
           {onCancel ? <button className={btnGhost} type="button" onClick={onCancel}>Cancelar</button> : <Link className={btnGhost} href="/cotizaciones">Cancelar</Link>}
-          <button className={btnPrimary} type="submit" disabled={pending || clients.length === 0 || (type === "TIENDA" && !products.length) || state.status === "success"}>{pending ? "Guardando…" : "Elaborar cotización"}</button>
+          <SuccessMorphButton
+            label="Elaborar cotización"
+            pendingLabel="Guardando…"
+            success={state.status === "success" && Boolean(onSuccess)}
+            pending={pending}
+            disabled={clients.length === 0 || (type === "TIENDA" && !products.length)}
+            onSuccessComplete={() => onSuccess?.(state.message)}
+            width={220}
+            Icon={FileText}
+          />
         </div>
       </form>
     </section>

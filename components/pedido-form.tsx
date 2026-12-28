@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { Armchair } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { createPedidoAction, type PedidoFormState } from "@/app/pedidos/actions";
 import { createPedidoImageSignature } from "@/app/pedidos/image-actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
 import { clientDocumentLabel } from "@/lib/client-document";
+import { SuccessMorphButton } from "@/components/success-morph-button";
 
 type Client = { id: string; nombreRazonSocial: string; tipoDocumento: string; numeroDocumento: string };
 type FurnitureDraft = { key: number; nombre: string; especificaciones: string; precio: string; file: File | null; preview: string; imagenUrl: string; imagenId: string };
@@ -28,7 +30,6 @@ function isValidCalendarDate(value: string) {
 export function PedidoForm({ clients, onSuccess, onCancel }: { clients: Client[]; onSuccess?: (message: string) => void; onCancel?: () => void }) {
   const [state, formAction, pending] = useActionState(createPedidoAction, initialState);
   const { formRef, preserveBeforeSubmit } = usePreserveFormOnError(state);
-  const successHandled = useRef(false);
   const nextKey = useRef(3);
   const previewUrls = useRef<string[]>([]);
   const [muebles, setMuebles] = useState<FurnitureDraft[]>([blankFurniture(1)]);
@@ -40,11 +41,6 @@ export function PedidoForm({ clients, onSuccess, onCancel }: { clients: Client[]
   const [submitting, setSubmitting] = useState(false);
   const [serverPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (state.status !== "success" || !onSuccess || successHandled.current) return;
-    successHandled.current = true;
-    onSuccess(state.message);
-  }, [state, onSuccess]);
   useEffect(() => () => previewUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
   const total = muebles.reduce((sum, item) => sum + (validMoney(item.precio) ? Number(item.precio) : 0), 0);
@@ -169,7 +165,16 @@ export function PedidoForm({ clients, onSuccess, onCancel }: { clients: Client[]
         {!onSuccess && state.status === "success" && state.pedidoId && <p className="mt-1 text-sm"><Link className="font-semibold text-sage underline" href={`/pedidos/${state.pedidoId}`}>Ver pedido {state.codigo} y recibo de adelanto</Link></p>}
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
           {onCancel ? <button className="min-h-10 rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 transition hover:bg-stone-50" type="button" onClick={onCancel}>Cancelar</button> : <Link className="px-3 py-2 text-sm font-semibold text-sage hover:underline" href="/pedidos">Cancelar</Link>}
-          <button className="min-h-11 rounded-lg bg-sage px-5 text-sm font-semibold text-white transition hover:bg-walnut disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={!canSubmit}>{uploading ? "Guardando imágenes…" : pending || submitting || serverPending ? "Guardando pedido…" : "Guardar pedido y adelanto"}</button>
+          <SuccessMorphButton
+            label="Guardar pedido y adelanto"
+            pendingLabel={uploading ? "Guardando imágenes…" : "Guardando pedido…"}
+            success={state.status === "success" && Boolean(onSuccess)}
+            pending={pending || submitting || serverPending || uploading}
+            disabled={!canSubmit}
+            onSuccessComplete={() => onSuccess?.(state.message)}
+            width={260}
+            Icon={Armchair}
+          />
         </footer>
       </form>
     </section>
