@@ -35,11 +35,11 @@ export function PedidoDetailActions({ pedidoId, estado, ventaId, proveedorId, pr
     });
   }
 
-  const btn = "inline-flex min-h-10 w-fit items-center justify-center rounded-md bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  const btn = "inline-flex h-10 w-full max-w-72 items-center justify-center rounded-md bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
   const label = "text-[13px] font-semibold text-ink/80";
 
   return (
-    <section className="grid gap-2.5 rounded-lg border border-line bg-white p-3">
+    <section className="grid content-start gap-2.5 rounded-2xl bg-white p-4">
       <h2 className="m-0 text-[13px] font-semibold text-ink">Seguimiento y entrega</h2>
       {estado === "PENDIENTE" && (
         <div className="grid gap-2.5">
