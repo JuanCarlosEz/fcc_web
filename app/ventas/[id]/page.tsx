@@ -59,7 +59,6 @@ export default async function SaleReceiptPage({ params }: { params: Promise<{ id
   return (
       <ModulePage title="Comprobante de venta" activeHref="/ventas" toolbar={<Link className="rounded-md px-3 py-2 text-[13px] font-semibold text-sage no-underline hover:bg-[#f3f4f6]" href="/ventas">Volver a ventas</Link>}>
       <ReceiptActions sale={sale} />
-      {(!sale.empresa.ruc || !sale.empresa.direccion) && <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Para completar los datos del emisor, configura BUSINESS_RUC y BUSINESS_ADDRESS en tu archivo .env.</p>}
       <article className="mx-auto w-full max-w-4xl rounded-lg border border-stone-300 bg-white p-5 text-stone-900 sm:p-8 print:max-w-none print:border-0 print:p-0">
         <header className="grid grid-cols-1 items-start gap-4 border-b-2 border-stone-900 pb-4 sm:grid-cols-[1fr_285px]">
           <div className="grid content-start gap-2 text-sm"><span className="mb-1 text-base font-semibold uppercase">{sale.empresa.nombre}</span>{sale.empresa.direccion && <span>{sale.empresa.direccion}</span>}{sale.empresa.ubicacion && <span>{sale.empresa.ubicacion}</span>}</div>

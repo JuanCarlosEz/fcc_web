@@ -33,7 +33,6 @@ function SaleReceiptPreview({ saleId }: { saleId: string }) {
 
   return (
     <div className="sale-preview-content grid gap-4">
-      {!sale.empresa.ruc || !sale.empresa.direccion ? <p className="m-0 rounded-lg border border-[#eadcbf] bg-[#fbf3e4] p-3 text-xs text-[#8a6422]">Faltan datos del emisor. Puedes configurarlos en BUSINESS_RUC y BUSINESS_ADDRESS dentro de .env.</p> : null}
       <article className="sale-receipt-preview mx-auto w-full max-w-4xl rounded-card border border-line bg-white p-5 text-ink sm:p-8 print:max-w-none print:border-0 print:p-0">
         <header className="grid grid-cols-1 items-start gap-4 border-b-2 border-sage pb-4 sm:grid-cols-[1fr_285px]">
           <div className="grid content-start gap-2 text-sm"><span className="mb-1 text-base font-semibold uppercase">{sale.empresa.nombre}</span>{sale.empresa.direccion && <span>{sale.empresa.direccion}</span>}{sale.empresa.ubicacion && <span>{sale.empresa.ubicacion}</span>}</div>
