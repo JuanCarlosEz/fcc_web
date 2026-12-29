@@ -12,7 +12,7 @@ export function QuotePrintButton() {
   return <button className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#d5dae0] bg-white px-4 text-[13px] font-semibold text-sage transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={() => window.print()}>Imprimir / Guardar como PDF</button>;
 }
 
-export function QuoteActions({ id, tipo, estado }: { id: string; tipo: "TIENDA" | "PEDIDO"; estado: string; destinoId: string | null }) {
+export function QuoteActions({ id, tipo, estado, onPedidoCreated }: { id: string; tipo: "TIENDA" | "PEDIDO"; estado: string; destinoId: string | null; onPedidoCreated?: (pedidoId: string) => Promise<void> | void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [receiptType, setReceiptType] = useState("NOTA_VENTA");
@@ -21,7 +21,12 @@ export function QuoteActions({ id, tipo, estado }: { id: string; tipo: "TIENDA" 
     startTransition(async () => { const result = await acceptCotizacionAction(id); pushToast(result.ok ? "success" : "error", result.message); if (result.ok) router.refresh(); });
   }
   function convert() {
-    startTransition(async () => { const result = await convertCotizacionAction(id, receiptType); pushToast(result.ok ? "success" : "error", result.message); if (result.ok) router.refresh(); });
+    startTransition(async () => {
+      const result = await convertCotizacionAction(id, receiptType);
+      pushToast(result.ok ? "success" : "error", result.message);
+      if (result.ok && result.destino === "pedido" && result.destinoId && onPedidoCreated) await onPedidoCreated(result.destinoId);
+      else if (result.ok) router.refresh();
+    });
   }
   return <section className="quote-actions flex flex-wrap items-end justify-between gap-3 rounded-lg border border-line bg-white px-4 py-3">
     <div className="grid gap-1">

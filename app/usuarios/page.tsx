@@ -4,6 +4,7 @@ import { ModulePage } from "@/components/module-page";
 import { VendorCreateDialog } from "@/components/vendor-create-dialog";
 import { UsersTable } from "@/components/users-table";
 import { money } from "@/lib/caja-period";
+import { ShieldCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 
 export const instant = false;
@@ -89,10 +90,15 @@ export default async function UsuariosPage() {
       title="Usuarios"
       activeHref="/usuarios"
       adminOnly
-      subtitle="Consulta los accesos del sistema y el estado de cada usuario."
-      toolbar={<VendorCreateDialog />}
+      hidePageHeading
     >
-      <UsersTable users={usersWithActivity} currentUserId={session.user.id} />
+      <div className="grid min-w-0 gap-4">
+        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="flex items-start gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage/10 text-sage"><ShieldCheck className="size-5" aria-hidden="true" /></span><div><p className="m-0 text-[11px] font-bold uppercase tracking-[.16em] text-muted">Administración</p><h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-ink">Usuarios</h1><p className="m-0 text-sm text-muted">Gestiona accesos, roles, estado y actividad comercial.</p></div></div>
+          <VendorCreateDialog />
+        </header>
+        <UsersTable users={usersWithActivity} currentUserId={session.user.id} />
+      </div>
     </ModulePage>
   );
 }

@@ -8,6 +8,7 @@ import { ReportSections, type ReportHistoryItem } from "@/components/report-sect
 import { displayDate, limaToday, localDayStart, money } from "@/lib/caja-period";
 import { getReportRange, type ReportPeriod } from "@/lib/report-period";
 import { prisma } from "@/lib/prisma";
+import { ChartNoAxesCombined, CalendarRange } from "lucide-react";
 
 export const instant = false;
 
@@ -92,7 +93,7 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pag
   const incomeTotal = cashRows.reduce((sum, row) => sum + row.ingreso, 0);
   const expenseTotal = cashRows.reduce((sum, row) => sum + row.egreso, 0);
   return (
-    <ModulePage title="Reportes" activeHref="/reportes" subtitle="Elige el período y el asunto para consultar, imprimir o guardar el reporte.">
+    <ModulePage title="Reportes" activeHref="/reportes" hidePageHeading>
       <style>{`
         @media print {
           body.printing-report * { visibility: hidden !important; }
@@ -116,11 +117,12 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pag
           body.printing-report { background: #fff !important; }
         }
       `}</style>
-      <div className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-5">
+        <header className="flex items-start gap-3 print:hidden"><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage/10 text-sage"><ChartNoAxesCombined className="size-5" aria-hidden="true" /></span><div><p className="m-0 text-[11px] font-bold uppercase tracking-[.16em] text-muted">Administración</p><h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-ink">Reportes</h1><p className="m-0 text-sm text-muted">Consulta y guarda reportes comerciales por asunto y período.</p></div></header>
         <ReportFilterForm key={`${subject}-${period}-${desde}-${hasta}`} subject={subject} period={period} desde={desde} hasta={hasta} />
         <ReportSections generated={hasGeneratedReport} currentReport={historyReport}>
-        <section className="report-print-area overflow-hidden rounded-xl border border-stone-200 bg-ivory shadow-sm print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none" aria-labelledby="report-title">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-5 py-4"><div><h2 id="report-title" className="m-0 text-base font-semibold text-ink">Reporte de {subjectNames[subject].toLowerCase()} {periodNames[period]}</h2><p className="mb-0 mt-1 text-sm text-muted">Período: <strong className="font-semibold text-ink">{displayDate(start)}{range.endInclusive !== range.start ? ` – ${displayDate(localDayStart(range.endInclusive))}` : ""}</strong></p></div><ReportExportActions /> </header>
+        <section className="report-print-area overflow-hidden rounded-[14px] border border-line bg-ivory shadow-[0_1px_2px_rgba(43,31,22,.04),0_6px_20px_rgba(43,31,22,.05)] print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none" aria-labelledby="report-title">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5"><div className="flex items-start gap-3"><span className="hidden size-10 place-items-center rounded-xl bg-sage/10 text-sage sm:grid print:hidden"><CalendarRange className="size-5" aria-hidden="true" /></span><div><h2 id="report-title" className="m-0 text-base font-semibold text-ink">Reporte de {subjectNames[subject].toLowerCase()} {periodNames[period]}</h2><p className="mb-0 mt-1 text-sm text-muted">Período: <strong className="font-semibold text-ink">{displayDate(start)}{range.endInclusive !== range.start ? ` – ${displayDate(localDayStart(range.endInclusive))}` : ""}</strong></p></div></div><ReportExportActions /> </header>
 
           {subject === "ventas" && <>
             <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3"><article className="grid gap-1 rounded-lg border border-stone-200 bg-white p-3"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Ventas registradas</span><strong className="text-xl font-semibold text-sage">{sales.length}</strong></article><article className="grid gap-1 rounded-lg border border-stone-200 bg-white p-3"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Unidades vendidas</span><strong className="text-xl font-semibold text-sage">{soldUnits}</strong></article><article className="grid gap-1 rounded-lg border border-stone-200 bg-white p-3"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Total vendido · ticket promedio</span><strong className="text-xl font-semibold text-sage">{money(salesTotal)}</strong><small className="text-xs text-muted">{money(averageTicket)} por venta</small></article></div>

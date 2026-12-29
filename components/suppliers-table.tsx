@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useToast } from "@/components/toast-provider";
 import { SupplierForm, type ProductOption, type SupplierFormValues } from "@/components/supplier-form";
 import { SupplierExpenseDialog } from "@/components/supplier-expense-dialog";
+import { Search } from "lucide-react";
 
 type SupplierRow = SupplierFormValues & {
   activo: boolean;
@@ -45,13 +46,16 @@ export function SuppliersTable({ suppliers, products, today, payments }: { suppl
   }
 
   return (
-    <div className="grid min-w-0 gap-3 p-4">
-      <label className="grid w-full max-w-md gap-1.5 text-xs font-semibold text-stone-600">Buscar por nombre<input className="h-10 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" type="search" value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} placeholder="Nombre o razón social" /></label>
+    <div className="grid min-w-0 gap-4 p-4 sm:p-5">
+      <div className="grid gap-3 rounded-xl border border-line bg-white p-3 sm:grid-cols-[minmax(240px,1fr)_auto] sm:items-end sm:p-4">
+        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink">Buscar proveedor<span className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" /><input className="h-10 w-full min-w-0 rounded-lg border border-line bg-[#fbfcfb] pl-9 pr-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15" type="search" value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} placeholder="Nombre o razón social" /></span></label>
+        <p className="m-0 pb-2 text-xs text-muted" aria-live="polite">{filteredSuppliers.length} de {suppliers.length} proveedores</p>
+      </div>
       {!suppliers.length ? <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center"><strong className="text-sm font-semibold text-ink">Aún no hay proveedores.</strong><p className="mb-0 mt-2 text-sm text-muted">Registra aquí los proveedores que abastecen tus muebles y materiales.</p></div> : !filteredSuppliers.length ? <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center"><strong className="text-sm font-semibold text-ink">No se encontraron proveedores.</strong><p className="mb-0 mt-2 text-sm text-muted">Prueba con otro nombre o razón social.</p></div> : <div className="overflow-x-auto">
       <table className="w-full min-w-[780px] border-collapse text-left">
-        <thead><tr className="border-b border-stone-200 bg-stone-50 text-[10px] uppercase tracking-wider text-muted"><th className="px-4 py-3">Proveedor</th><th className="px-4 py-3">Contacto</th><th className="px-4 py-3">Teléfono</th><th className="px-4 py-3">Correo / dirección</th><th className="px-4 py-3">Productos suministrados</th><th className="px-4 py-3">Pago</th></tr></thead>
+        <thead><tr className="border-b border-line bg-[#f8f9f7] text-[10px] uppercase tracking-[.12em] text-muted"><th className="px-4 py-3">Proveedor</th><th className="px-4 py-3">Contacto</th><th className="px-4 py-3">Teléfono</th><th className="px-4 py-3">Correo / dirección</th><th className="px-4 py-3">Productos suministrados</th><th className="px-4 py-3">Pago</th></tr></thead>
         <tbody>{filteredSuppliers.map((supplier) => (
-          <tr className="cursor-pointer border-b border-stone-100 align-top text-sm text-stone-700 last:border-0 transition-colors hover:bg-sage/5 focus:bg-sage/5 focus:outline-none" key={supplier.id} onClick={() => { setIsEditingSupplier(false); setSelectedSupplier(supplier); }} onKeyDown={(event) => { if (event.target instanceof HTMLElement && event.target.closest("button, [data-stop-row-events]")) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setIsEditingSupplier(false); setSelectedSupplier(supplier); } }} tabIndex={0} aria-label={`Ver detalle de ${supplier.nombreRazonSocial}`}>
+          <tr className="cursor-pointer border-b border-line/70 align-top text-sm text-ink last:border-0 transition-colors hover:bg-sage/[.045] focus:bg-sage/[.045] focus:outline-none" key={supplier.id} onClick={() => { setIsEditingSupplier(false); setSelectedSupplier(supplier); }} onKeyDown={(event) => { if (event.target instanceof HTMLElement && event.target.closest("button, [data-stop-row-events]")) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setIsEditingSupplier(false); setSelectedSupplier(supplier); } }} tabIndex={0} aria-label={`Ver detalle de ${supplier.nombreRazonSocial}`}>
             <td className="px-4 py-3" data-label="Proveedor"><strong className="font-semibold text-ink">{supplier.nombreRazonSocial}</strong>{supplier.personaContacto && <small className="mt-1 block text-xs text-muted">{supplier.personaContacto}</small>}</td>
             <td className="px-4 py-3" data-label="Contacto">{supplier.personaContacto ?? "—"}</td>
             <td className="whitespace-nowrap px-4 py-3" data-label="Teléfono">{supplier.telefono}</td>

@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getCotizacionDetailAction, type QuoteDetailPreview } from "@/app/cotizaciones/actions";
+import { getPedidoDetailForDialog } from "@/app/pedidos/actions";
 import { ActionDialog } from "@/components/action-dialog";
 import { QuoteActions } from "@/components/quote-actions";
+import { PedidoViewDialog, type PedidoSupplier, type PedidoViewData } from "@/components/pedido-view-dialog";
 import { clientDocumentLabel } from "@/lib/client-document";
 import { getSaleReceiptAction } from "@/app/ventas/receipt-action";
 import { receiptLineUnitValue, receiptTypeLabels, type ReceiptData } from "@/lib/sales-receipt";
@@ -47,6 +48,15 @@ function QuotePreview({ quoteId }: { quoteId: string }) {
   const [quote, setQuote] = useState<QuoteDetailPreview | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [pedidoDialog, setPedidoDialog] = useState<{ order: PedidoViewData; proveedores: PedidoSupplier[] } | null>(null);
+  const [pedidoDialogError, setPedidoDialogError] = useState("");
+
+  const openPedido = useCallback(async (pedidoId: string) => {
+    setPedidoDialogError("");
+    const result = await getPedidoDetailForDialog(pedidoId);
+    if (result.ok) setPedidoDialog({ order: result.order, proveedores: result.proveedores });
+    else setPedidoDialogError(result.message);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -121,15 +131,27 @@ function QuotePreview({ quoteId }: { quoteId: string }) {
       <article className="quote-modal-document mx-auto w-full max-w-4xl rounded-card border border-line bg-white p-5 shadow-card sm:p-6 print:max-w-none print:border-0 print:shadow-none">
         <header className="flex flex-wrap justify-between gap-4 border-b-2 border-sage pb-4"><div><span className="text-xl font-bold tracking-tight text-sage">Mueblería</span><p className="mb-1 mt-2 text-sm font-medium text-ink">Proforma de cotización</p><small className="text-xs text-muted">Documento referencial · No constituye comprobante de pago</small></div><div className="grid content-start gap-1 text-right"><strong className="text-sm text-ink">{quote.codigo}</strong><span className="text-xs text-muted">{formatDate(quote.creadoEn)}</span></div></header>
         <section className="mt-5"><h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[.08em] text-muted">Cliente</h2><div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><strong className="text-ink">{quote.cliente.nombreRazonSocial}</strong><span>{clientDocumentLabel(quote.cliente.tipoDocumento)}: {quote.cliente.numeroDocumento}</span><span>Teléfono: {quote.cliente.telefono}</span><span>Atendió: {quote.vendedor}</span></div></section>
-        <section className="mt-5"><h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[.08em] text-muted">Tipo de atención</h2><div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><strong className="text-ink">{quote.tipo === "TIENDA" ? "Mueble disponible en tienda" : "Pedido de mueble a medida"}</strong>{quote.fechaEntrega && <span>Fecha acordada de entrega: {formatDate(quote.fechaEntrega, true)}</span>}{quote.especificaciones && <p className="m-0 whitespace-pre-wrap sm:col-span-2">{quote.especificaciones}</p>}</div></section>
+        <section className="mt-5"><h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[.08em] text-muted">Tipo de atención</h2><div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><strong className="text-ink">{quote.tipo === "TIENDA" ? "Mueble disponible en tienda" : "Pedido de mueble a medida"}</strong>{quote.fechaEntrega && <span>Fecha acordada de entrega: {formatDate(quote.fechaEntrega, true)}</span>}{quote.especificaciones && <p className="m-0 whitespace-pre-wrap sm:col-span-2">{quote.especificaciones}</p>}{quote.imagenReferenciaUrl && <div className="sm:col-span-2"><span className="mb-2 block text-xs font-semibold text-muted">Imagen referencial</span><img className="max-h-72 max-w-full rounded-lg border border-line object-contain" src={quote.imagenReferenciaUrl} alt={`Imagen referencial de ${quote.detalles[0]?.nombreProducto ?? "mueble a medida"}`} /></div>}</div></section>
         <section className="mt-6"><h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[.08em] text-muted">Detalle cotizado</h2><div className="overflow-x-auto"><table className="w-full min-w-[600px] border-collapse text-sm"><thead><tr className="border-b border-line bg-[#f8f9fa] text-left text-[11px] uppercase tracking-[.08em] text-muted"><th className="px-2 py-2">Código</th><th className="px-2 py-2">Mueble / producto</th><th className="px-2 py-2 text-right">Cant.</th><th className="px-2 py-2 text-right">Precio unitario</th><th className="px-2 py-2 text-right">Importe</th></tr></thead><tbody>{quote.detalles.map((line) => <tr className="border-b border-line/70 last:border-0" key={line.id}><td className="px-2 py-3 text-xs text-muted">{line.codigoProducto}</td><td className="px-2 py-3 font-medium text-ink">{line.nombreProducto}{line.colorNombre && <small className="mt-1 block font-normal text-muted">Color: {line.colorNombre}</small>}</td><td className="px-2 py-3 text-right">{line.cantidad}</td><td className="whitespace-nowrap px-2 py-3 text-right">S/ {line.precioUnitario}</td><td className="whitespace-nowrap px-2 py-3 text-right font-semibold">S/ {line.total}</td></tr>)}</tbody></table></div></section>
         <dl className="ml-auto mt-4 w-full max-w-xs divide-y divide-line/70 text-sm"><div className="flex justify-between gap-3 py-2 text-[#6b7280]"><dt>Subtotal</dt><dd className="m-0">S/ {quote.subtotal}</dd></div><div className="flex justify-between gap-3 py-2 text-[#6b7280]"><dt>IGV ({quote.tasaImpuesto} %)</dt><dd className="m-0">S/ {quote.impuesto}</dd></div><div className="flex justify-between gap-3 border-t-2 border-sage py-3 text-base font-bold text-sage"><dt>Total cotizado</dt><dd className="m-0">S/ {quote.total}</dd></div></dl>
         {quote.tipo === "PEDIDO" && <p className="mt-5 rounded-lg bg-[#f8f9fa] p-3 text-xs text-ink/80">Al aceptar y convertir esta cotización en pedido se registrará el adelanto del 50 % y el saldo pendiente.</p>}
         <footer className="mt-6 border-t border-line pt-3 text-center text-xs text-muted">Esta cotización es válida por 15 días a partir de su elaboración.</footer>
       </article>
-      <QuoteActions id={quote.id} tipo={quote.tipo} estado={quote.estado} destinoId={convertedId} />
+      <QuoteActions
+        id={quote.id}
+        tipo={quote.tipo}
+        estado={quote.estado}
+        destinoId={convertedId}
+        onPedidoCreated={async (pedidoId) => {
+          await openPedido(pedidoId);
+          const refreshedQuote = await getCotizacionDetailAction(quoteId);
+          if (refreshedQuote.ok) setQuote(refreshedQuote.quote);
+        }}
+      />
       {quote.estado === "CONVERTIDA" && quote.tipo === "TIENDA" && convertedId && <ConvertedSaleDetails saleId={convertedId} />}
-      {quote.estado === "CONVERTIDA" && quote.tipo === "PEDIDO" && convertedId && <div className="rounded-xl border border-line bg-white p-4 text-sm"><p className="m-0 font-semibold text-ink">La cotización se convirtió en pedido.</p><Link className="mt-2 inline-flex font-semibold text-sage hover:underline" href={`/pedidos/${convertedId}`}>Consultar pedido generado</Link></div>}
+      {quote.estado === "CONVERTIDA" && quote.tipo === "PEDIDO" && convertedId && <div className="rounded-xl border border-line bg-white p-4 text-sm"><p className="m-0 font-semibold text-ink">La cotización se convirtió en pedido.</p><button className="mt-2 inline-flex min-h-9 items-center rounded-lg px-2 font-semibold text-sage transition hover:bg-sage/5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={() => void openPedido(convertedId)}>Consultar pedido generado</button></div>}
+      {pedidoDialogError && <p className="m-0 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{pedidoDialogError}</p>}
+      {pedidoDialog && <PedidoViewDialog order={pedidoDialog.order} proveedores={pedidoDialog.proveedores} open onClose={() => setPedidoDialog(null)} />}
     </div>
   );
 }

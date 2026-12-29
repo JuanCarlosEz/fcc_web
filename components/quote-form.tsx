@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, Plus, Ruler, Store, X } from "lucide-react";
-import { useActionState, useMemo, useState } from "react";
+import { FileText, ImagePlus, Plus, Ruler, Store, X } from "lucide-react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import { createCotizacionAction, type QuoteFormState } from "@/app/cotizaciones/actions";
+import { createCotizacionImageSignature } from "@/app/cotizaciones/image-actions";
 import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
 import { clientDocumentLabel } from "@/lib/client-document";
@@ -29,6 +30,14 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
   const [type, setType] = useState("TIENDA");
   const [lines, setLines] = useState<Line[]>([{ key: 1, productoId: "", productoColorId: "", cantidad: "1", precioUnitario: "" }]);
   const [customPrice, setCustomPrice] = useState("");
+  const [referenceFile, setReferenceFile] = useState<File | null>(null);
+  const [referencePreview, setReferencePreview] = useState("");
+  const [referenceUrl, setReferenceUrl] = useState("");
+  const [referenceId, setReferenceId] = useState("");
+  const [imageMessage, setImageMessage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const previewUrlRef = useRef("");
+  const [submitting, startTransition] = useTransition();
   const quoteItems = lines.filter((line) => line.productoId).map((line) => ({ productoId: line.productoId, productoColorId: line.productoColorId || null, cantidad: Number(line.cantidad), precioUnitario: line.precioUnitario }));
   const storeTotal = round(lines.reduce((sum, line) => sum + Number(line.precioUnitario || 0) * Math.max(0, Number(line.cantidad) || 0), 0));
   const total = type === "TIENDA" ? storeTotal : Number(customPrice || 0);
@@ -38,12 +47,84 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
   }, [total]);
   const embedded = Boolean(onCancel);
 
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
+
   function updateLine(key: number, changes: Partial<Line>) { setLines((current) => current.map((line) => line.key === key ? { ...line, ...changes } : line)); }
   function addLine() { setLines((current) => [...current, { key: Math.max(0, ...current.map((item) => item.key)) + 1, productoId: "", productoColorId: "", cantidad: "1", precioUnitario: "" }]); }
 
+  function selectReference(file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setImageMessage("Selecciona un archivo de imagen válido."); return; }
+    if (file.size > 10 * 1024 * 1024) { setImageMessage("La imagen puede pesar hasta 10 MB."); return; }
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    const preview = URL.createObjectURL(file);
+    previewUrlRef.current = preview;
+    setReferenceFile(file);
+    setReferencePreview(preview);
+    setReferenceUrl("");
+    setReferenceId("");
+    setImageMessage("La imagen se cargará al guardar la cotización.");
+  }
+
+  function removeReference() {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = "";
+    setReferenceFile(null);
+    setReferencePreview("");
+    setReferenceUrl("");
+    setReferenceId("");
+    setImageMessage("");
+  }
+
+  async function uploadReference(file: File) {
+    const signed = await createCotizacionImageSignature();
+    if (!signed.ok) throw new Error(signed.message);
+    const body = new FormData();
+    body.append("file", file);
+    body.append("api_key", signed.apiKey);
+    body.append("timestamp", String(signed.timestamp));
+    body.append("folder", signed.folder);
+    body.append("signature", signed.signature);
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`, { method: "POST", body });
+    const result = await response.json() as { secure_url?: string; public_id?: string; error?: { message?: string } };
+    if (!response.ok || !result.secure_url || !result.public_id) throw new Error(result.error?.message ?? "No se pudo cargar la imagen de referencia.");
+    return { url: result.secure_url, id: result.public_id };
+  }
+
+  function submitQuote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    preserveBeforeSubmit(event);
+    if (pending || submitting || uploading) return;
+    const formData = new FormData(event.currentTarget);
+    void (async () => {
+      try {
+        if (type === "PEDIDO" && referenceFile && !referenceUrl) {
+          setUploading(true);
+          setImageMessage("Cargando imagen de referencia…");
+          const uploaded = await uploadReference(referenceFile);
+          setReferenceUrl(uploaded.url);
+          setReferenceId(uploaded.id);
+          formData.set("imagenReferenciaUrl", uploaded.url);
+          formData.set("imagenReferenciaId", uploaded.id);
+          setImageMessage("Imagen lista para guardar con la cotización.");
+        } else {
+          formData.set("imagenReferenciaUrl", type === "PEDIDO" ? referenceUrl : "");
+          formData.set("imagenReferenciaId", type === "PEDIDO" ? referenceId : "");
+        }
+        startTransition(() => formAction(formData));
+      } catch (error) {
+        setImageMessage(error instanceof Error ? error.message : "No se pudo cargar la imagen.");
+      } finally {
+        setUploading(false);
+      }
+    })();
+  }
+
   return (
     <section className={embedded ? "" : "overflow-hidden rounded-card border border-line bg-white shadow-card"}>
-      <form action={formAction} className={`grid gap-3 ${embedded ? "" : "p-4 sm:p-5"}`} ref={formRef} onSubmit={preserveBeforeSubmit}>
+      <form action={formAction} className={`grid gap-3 ${embedded ? "" : "p-4 sm:p-5"}`} ref={formRef} onSubmit={submitQuote}>
         <input type="hidden" name="tipo" value={type} />
         <div className="flex gap-1 border-b border-line" role="group" aria-label="Tipo de cotización">
           {([["TIENDA", "Disponible en tienda", Store], ["PEDIDO", "Pedido a medida", Ruler]] as const).map(([value, label, Icon]) => (
@@ -86,6 +167,23 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
             <label className={`${fieldClass} ${labelClass}`}>Fecha de entrega<Input name="fechaEntrega" type="date" min={today} required /></label>
             <label className={`${fieldClass} ${labelClass}`}>Precio con IGV (S/)<Input name="precioAcordado" type="number" min="0.01" max="9999999999.99" step="0.01" value={customPrice} onChange={(event) => setCustomPrice(event.target.value)} required /></label>
             <label className={`${fieldClass} ${labelClass} sm:col-span-3`}>Especificaciones solicitadas<Textarea name="especificaciones" minLength={2} maxLength={5000} rows={3} required placeholder="Medidas, materiales, distribución y acabados" /></label>
+            <input type="hidden" name="imagenReferenciaUrl" value={referenceUrl} />
+            <input type="hidden" name="imagenReferenciaId" value={referenceId} />
+            <div className="grid gap-2 sm:col-span-3">
+              <span className={labelClass}>Imagen referencial <span className="font-normal text-muted">· opcional, máximo 10 MB</span></span>
+              {referencePreview ? (
+                <div className="flex items-center gap-3 rounded-lg border border-line bg-white p-2.5">
+                  <img className="size-20 rounded-md object-cover" src={referencePreview} alt="Vista previa de la imagen referencial" />
+                  <div className="grid gap-1"><span className="max-w-xs break-all text-xs text-ink">{referenceFile?.name}</span><button className="w-fit text-xs font-semibold text-mahogany hover:underline" type="button" onClick={removeReference} disabled={uploading || pending}>Quitar imagen</button></div>
+                </div>
+              ) : (
+                <label className="flex min-h-12 w-fit cursor-pointer items-center gap-2 rounded-lg border border-dashed border-[#d5dae0] bg-white px-3 text-xs font-semibold text-muted transition-colors hover:border-sage hover:text-sage">
+                  <ImagePlus className="size-4" aria-hidden="true" /> Subir imagen referencial
+                  <input className="sr-only" type="file" accept="image/*" onChange={(event) => { selectReference(event.target.files?.[0]); event.target.value = ""; }} disabled={uploading || pending} />
+                </label>
+              )}
+              {imageMessage && <small className={`text-xs ${imageMessage.includes("cargará") || imageMessage.includes("lista") ? "text-muted" : imageMessage.includes("Cargando") ? "text-sage" : "text-red-700"}`} role="status" aria-live="polite">{imageMessage}</small>}
+            </div>
           </div>
         )}
 
@@ -100,7 +198,7 @@ export function QuoteForm({ clients, products, today, onSuccess, onCancel }: { c
             label="Elaborar cotización"
             pendingLabel="Guardando…"
             success={state.status === "success" && Boolean(onSuccess)}
-            pending={pending}
+            pending={pending || submitting || uploading}
             disabled={clients.length === 0 || (type === "TIENDA" && !products.length)}
             onSuccessComplete={() => onSuccess?.(state.message)}
             width={220}

@@ -15,6 +15,7 @@ export type QuoteDetailPreview = {
   tipo: "TIENDA" | "PEDIDO";
   estado: string;
   especificaciones: string | null;
+  imagenReferenciaUrl: string | null;
   fechaEntrega: string | null;
   creadoEn: string;
   subtotal: string;
@@ -62,6 +63,7 @@ export async function getCotizacionDetailAction(cotizacionId: string): Promise<{
       tipo: quote.tipo,
       estado: quote.estado,
       especificaciones: quote.especificaciones,
+      imagenReferenciaUrl: quote.imagenReferenciaUrl,
       fechaEntrega: quote.fechaEntrega?.toISOString() ?? null,
       creadoEn: quote.creadoEn.toISOString(),
       subtotal: quote.subtotal.toFixed(2),
@@ -118,6 +120,8 @@ export async function createCotizacionAction(_previous: QuoteFormState, formData
   let lines: QuoteLine[];
   let specifications: string | null = null;
   let deliveryDate: Date | null = null;
+  let referenceImageUrl: string | null = null;
+  let referenceImageId: string | null = null;
   if (tipo === TipoCotizacion.TIENDA) {
     const inputs = parseShopLines(formData.get("items"));
     if (!inputs) return { status: "error", message: "Agrega productos, colores, cantidades y precios válidos." };
@@ -155,9 +159,25 @@ export async function createCotizacionAction(_previous: QuoteFormState, formData
     specifications = String(formData.get("especificaciones") ?? "").trim();
     const rawPrice = String(formData.get("precioAcordado") ?? "").trim();
     const rawDate = String(formData.get("fechaEntrega") ?? "").trim();
+    const rawImageUrl = String(formData.get("imagenReferenciaUrl") ?? "").trim();
+    const rawImageId = String(formData.get("imagenReferenciaId") ?? "").trim();
     if (name.length < 2 || name.length > 120 || specifications.length < 2 || specifications.length > 5000) return { status: "error", message: "Completa el tipo de mueble y las especificaciones solicitadas." };
     if (!/^\d{1,10}(\.\d{1,2})?$/.test(rawPrice) || Number(rawPrice) <= 0) return { status: "error", message: "El precio acordado debe ser mayor que cero y tener hasta dos decimales." };
     if (!validDate(rawDate)) return { status: "error", message: "Indica una fecha de entrega válida." };
+    if (Boolean(rawImageUrl) !== Boolean(rawImageId)) return { status: "error", message: "La imagen de referencia está incompleta. Vuelve a seleccionarla." };
+    if (rawImageUrl) {
+      const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+      try {
+        const parsed = new URL(rawImageUrl);
+        if (!cloudName || parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com" || !parsed.pathname.startsWith(`/${cloudName}/image/upload/`) || !rawImageId.startsWith("muebleria/cotizaciones/")) {
+          return { status: "error", message: "La imagen de referencia no pertenece a Cloudinary o no es válida." };
+        }
+      } catch {
+        return { status: "error", message: "La URL de la imagen de referencia no es válida." };
+      }
+      referenceImageUrl = rawImageUrl;
+      referenceImageId = rawImageId;
+    }
     const total = new Prisma.Decimal(rawPrice);
     const subtotal = money(total.div(new Prisma.Decimal(1).plus(taxRate.div(100))));
     const tax = total.minus(subtotal);
@@ -169,7 +189,7 @@ export async function createCotizacionAction(_previous: QuoteFormState, formData
   const tax = money(lines.reduce((sum, line) => sum.plus(line.impuesto), new Prisma.Decimal(0)));
   const total = money(lines.reduce((sum, line) => sum.plus(line.total), new Prisma.Decimal(0)));
   try {
-    const quote = await prisma.cotizacion.create({ data: { codigo: code("COT"), clienteId, vendedorId: session.user.id, tipo: tipo as TipoCotizacion, especificaciones: specifications, fechaEntrega: deliveryDate, subtotal, tasaImpuesto: taxRate, impuesto: tax, total, detalles: { create: lines } }, select: { id: true, codigo: true } });
+    const quote = await prisma.cotizacion.create({ data: { codigo: code("COT"), clienteId, vendedorId: session.user.id, tipo: tipo as TipoCotizacion, especificaciones: specifications, imagenReferenciaUrl: referenceImageUrl, imagenReferenciaId: referenceImageId, fechaEntrega: deliveryDate, subtotal, tasaImpuesto: taxRate, impuesto: tax, total, detalles: { create: lines } }, select: { id: true, codigo: true } });
     revalidatePath("/cotizaciones");
     return { status: "success", message: "Cotización elaborada correctamente.", cotizacionId: quote.id, codigo: quote.codigo };
   } catch {
@@ -207,12 +227,14 @@ export async function convertCotizacionAction(cotizacionId: string, tipoComproba
           vendedorId: session.user.id,
           tipoMueble: quotedFurniture.length === 2 ? `${quotedFurniture[0].nombreProducto} y ${quotedFurniture[1].nombreProducto}`.slice(0, 120) : `${quotedFurniture[0].nombreProducto} y ${quotedFurniture.length - 1} muebles más`.slice(0, 120),
           especificaciones: quote.especificaciones,
+          imagenReferenciaUrl: quote.imagenReferenciaUrl,
+          imagenReferenciaId: quote.imagenReferenciaId,
           precioAcordado: quote.total,
           anticipo: advance,
           saldoPendiente: quote.total.minus(advance),
           fechaEntrega: quote.fechaEntrega,
           cotizacionId: quote.id,
-          muebles: { create: quotedFurniture.map((item) => ({ nombre: item.nombreProducto, especificaciones: quote.especificaciones!, precioAcordado: item.total })) },
+          muebles: { create: quotedFurniture.map((item) => ({ nombre: item.nombreProducto, especificaciones: quote.especificaciones!, imagenReferenciaUrl: quote.imagenReferenciaUrl, imagenReferenciaId: quote.imagenReferenciaId, precioAcordado: item.total })) },
         }, select: { id: true } });
         await tx.cotizacion.update({ where: { id: quote.id }, data: { estado: EstadoCotizacion.CONVERTIDA } });
         return { destino: "pedido" as const, id: order.id };

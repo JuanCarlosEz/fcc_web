@@ -8,8 +8,8 @@ import { PedidoDetailActions } from "@/components/pedido-detail-actions";
 import { clientDocumentLabel } from "@/lib/client-document";
 import { pedidoStatusLabels } from "@/lib/pedido-status";
 
-type PedidoSupplier = { id: string; nombreRazonSocial: string };
-type PedidoViewData = {
+export type PedidoSupplier = { id: string; nombreRazonSocial: string };
+export type PedidoViewData = {
   id: string;
   codigo: string;
   creadoEn: string;

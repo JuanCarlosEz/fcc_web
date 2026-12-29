@@ -7,6 +7,7 @@ import { ModulePage } from "@/components/module-page";
 import { prisma } from "@/lib/prisma";
 import { ToastNotice } from "@/components/toast-provider";
 import { limaToday } from "@/lib/caja-period";
+import { Building2, PackageCheck } from "lucide-react";
 
 export const instant = false;
 
@@ -22,10 +23,15 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
     prisma.egresoCaja.findMany({ orderBy: [{ fecha: "desc" }, { creadoEn: "desc" }], select: { id: true, proveedor: true, concepto: true, importe: true, fecha: true, usuario: { select: { nombre: true, apellidos: true } } } }),
   ]);
   return (
-    <ModulePage title="Proveedores" activeHref="/proveedores" subtitle="Registra y consulta proveedores, sus datos de contacto y los productos que suministran." toolbar={<SupplierCreateDialog products={products} />}>
+    <ModulePage title="Proveedores" activeHref="/proveedores" hidePageHeading>
       <div className="grid min-w-0 gap-4">
         {query.registrado === "si" && <ToastNotice kind="success" message="Proveedor registrado correctamente." eventKey="proveedor-registrado" />}
-        <section className="overflow-hidden rounded-xl border border-stone-200 bg-ivory shadow-sm"><header className="flex items-center justify-between gap-3 border-b border-stone-200 px-5 py-4"><h2 className="m-0 text-base font-semibold text-ink">Proveedores registrados <span className="ml-2 inline-flex min-w-7 justify-center rounded-full bg-sage/10 px-2 py-1 text-xs font-bold text-sage">{suppliers.length}</span></h2></header>
+        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="flex items-start gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage/10 text-sage"><Building2 className="size-5" aria-hidden="true" /></span><div><p className="m-0 text-[11px] font-bold uppercase tracking-[.16em] text-muted">Administración</p><h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-ink">Proveedores</h1><p className="m-0 text-sm text-muted">Gestiona contactos, productos suministrados y pagos.</p></div></div>
+          <SupplierCreateDialog products={products} />
+        </header>
+        <div className="flex items-center gap-2 text-sm text-muted"><PackageCheck className="size-4 text-sage" aria-hidden="true" /><span><strong className="text-ink">{suppliers.length}</strong> proveedores registrados</span></div>
+        <section className="overflow-hidden rounded-[14px] border border-line bg-ivory shadow-[0_1px_2px_rgba(43,31,22,.04),0_6px_20px_rgba(43,31,22,.05)]">
           <SuppliersTable
             suppliers={suppliers.map((supplier) => ({
               id: supplier.id,

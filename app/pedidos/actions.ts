@@ -5,9 +5,55 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { generateSaleCode, generateShortInternalCode } from "@/lib/sale-code";
 import { Prisma, TipoComprobante, EstadoPedido } from "@/src/generated/prisma/client";
+import type { PedidoSupplier, PedidoViewData } from "@/components/pedido-view-dialog";
 
 export type PedidoFormState = { status: "idle" | "success" | "error"; message: string; pedidoId?: string; codigo?: string; anticipo?: string };
 export type PedidoActionResult = { ok: boolean; message: string; ventaId?: string };
+
+export async function getPedidoDetailForDialog(pedidoId: string): Promise<{ ok: true; order: PedidoViewData; proveedores: PedidoSupplier[] } | { ok: false; message: string }> {
+  const session = await auth();
+  if (!session?.user || !["ADMINISTRADOR", "VENDEDOR"].includes(session.user.role)) return { ok: false, message: "No tienes permiso para consultar este pedido." };
+  const [pedido, proveedores] = await Promise.all([
+    prisma.pedido.findUnique({
+      where: { id: pedidoId },
+      select: {
+        id: true, codigo: true, creadoEn: true, tipoMueble: true, especificaciones: true, imagenReferenciaUrl: true,
+        estado: true, precioAcordado: true, anticipo: true, saldoPendiente: true, fechaEntrega: true, fechaEntregaReal: true, proveedorId: true,
+        muebles: { select: { id: true, nombre: true, especificaciones: true, imagenReferenciaUrl: true, precioAcordado: true } },
+        cliente: { select: { nombreRazonSocial: true, tipoDocumento: true, numeroDocumento: true, telefono: true } },
+        vendedor: { select: { nombre: true, apellidos: true } },
+        proveedor: { select: { id: true, nombreRazonSocial: true, telefono: true, personaContacto: true } },
+        venta: { select: { id: true } },
+      },
+    }),
+    prisma.proveedor.findMany({ where: { activo: true }, select: { id: true, nombreRazonSocial: true }, orderBy: { nombreRazonSocial: "asc" } }),
+  ]);
+  if (!pedido) return { ok: false, message: "No se encontró el pedido generado." };
+  return {
+    ok: true,
+    order: {
+      id: pedido.id,
+      codigo: pedido.codigo,
+      creadoEn: pedido.creadoEn.toISOString(),
+      tipoMueble: pedido.tipoMueble,
+      especificaciones: pedido.especificaciones,
+      imagenReferenciaUrl: pedido.imagenReferenciaUrl,
+      muebles: pedido.muebles.map((item) => ({ ...item, precioAcordado: item.precioAcordado.toFixed(2) })),
+      estado: pedido.estado,
+      precioAcordado: pedido.precioAcordado.toFixed(2),
+      anticipo: pedido.anticipo.toFixed(2),
+      saldoPendiente: pedido.saldoPendiente.toFixed(2),
+      fechaEntrega: pedido.fechaEntrega.toISOString().slice(0, 10),
+      fechaEntregaReal: pedido.fechaEntregaReal?.toISOString() ?? null,
+      proveedorId: pedido.proveedorId,
+      cliente: pedido.cliente,
+      vendedor: `${pedido.vendedor.nombre} ${pedido.vendedor.apellidos}`.trim(),
+      proveedor: pedido.proveedor,
+      ventaId: pedido.venta?.id ?? null,
+    },
+    proveedores,
+  };
+}
 
 const money = (value: Prisma.Decimal) => value.toDecimalPlaces(2);
 
