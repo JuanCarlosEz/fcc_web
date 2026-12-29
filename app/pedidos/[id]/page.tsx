@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ModulePage } from "@/components/module-page";
 import { PedidoDetailActions } from "@/components/pedido-detail-actions";
+import { AdvanceReceiptDialog } from "@/components/advance-receipt-dialog";
 import { prisma } from "@/lib/prisma";
 import { clientDocumentLabel } from "@/lib/client-document";
 import { pedidoBadge, pedidoStatusLabels } from "@/lib/pedido-status";
@@ -55,7 +56,7 @@ export default async function PedidoDetailPage({ params }: { params: Promise<{ i
         <PedidoDetailActions pedidoId={pedido.id} estado={pedido.estado} ventaId={pedido.venta?.id ?? null} proveedorId={pedido.proveedorId} proveedores={proveedores} />
 
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-white p-4">
-          <div><h2 className="m-0 text-base font-semibold text-ink">Recibo del adelanto</h2><p className="mb-0 mt-1 text-sm text-muted">Anticipo recibido al registrar el pedido.</p></div><Link className="rounded-lg border border-[#d5dae0] px-3 py-2 text-[13px] font-semibold text-sage no-underline hover:bg-[#f3f4f6]" href={`/pedidos/${pedido.id}/adelanto`}>Ver, imprimir o descargar recibo</Link>
+          <div><h2 className="m-0 text-base font-semibold text-ink">Recibo del adelanto</h2><p className="mb-0 mt-1 text-sm text-muted">Anticipo recibido al registrar el pedido.</p></div><AdvanceReceiptDialog order={{ codigo: pedido.codigo, creadoEn: pedido.creadoEn.toISOString(), tipoMueble: pedido.tipoMueble, muebles: pedido.muebles.map((item) => ({ nombre: item.nombre, precioAcordado: item.precioAcordado.toFixed(2) })), cliente: pedido.cliente, vendedor: `${pedido.vendedor.nombre} ${pedido.vendedor.apellidos}`.trim(), precioAcordado: pedido.precioAcordado.toFixed(2), anticipo: pedido.anticipo.toFixed(2), saldoPendiente: pedido.saldoPendiente.toFixed(2), fechaEntrega: pedido.fechaEntrega.toISOString().slice(0, 10) }} />
         </section>
       </div>
     </ModulePage>

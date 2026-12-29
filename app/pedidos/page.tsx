@@ -53,6 +53,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
       select: {
         id: true,
         codigo: true,
+        creadoEn: true,
         tipoMueble: true,
         especificaciones: true,
         imagenReferenciaUrl: true,
@@ -89,6 +90,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
     >
       <PedidosTable filters={{ buscar: search, estado, entregaDesde, entregaHasta }} proveedores={proveedores} orders={orders.map((order) => ({
         ...order,
+        creadoEn: order.creadoEn.toISOString(),
         muebles: order.muebles.map((item) => ({ ...item, precioAcordado: item.precioAcordado.toFixed(2) })),
         precioAcordado: order.precioAcordado.toFixed(2),
         anticipo: order.anticipo.toFixed(2),

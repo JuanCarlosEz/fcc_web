@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionDialog } from "@/components/action-dialog";
+import { AdvanceReceiptDialog } from "@/components/advance-receipt-dialog";
 import { PedidoDetailActions } from "@/components/pedido-detail-actions";
 import { clientDocumentLabel } from "@/lib/client-document";
 import { pedidoBadge, pedidoStatusLabels } from "@/lib/pedido-status";
@@ -11,6 +11,7 @@ type PedidoSupplier = { id: string; nombreRazonSocial: string };
 type PedidoViewData = {
   id: string;
   codigo: string;
+  creadoEn: string;
   tipoMueble: string;
   especificaciones: string;
   imagenReferenciaUrl: string | null;
@@ -133,7 +134,7 @@ function PedidoDetails({ order, proveedores }: { order: PedidoViewData; proveedo
           <h2 className="m-0 text-[13px] font-semibold text-ink">Recibo del adelanto</h2>
           <p className="m-0 mt-1 text-xs text-muted">Anticipo recibido al registrar el pedido.</p>
         </div>
-        <Link className="inline-flex min-h-10 items-center rounded-md border border-line bg-white px-4 text-[13px] font-semibold text-sage no-underline transition-colors hover:bg-[#f3f4f6]" href={`/pedidos/${order.id}/adelanto`}>Ver, imprimir o descargar</Link>
+        <AdvanceReceiptDialog order={{ codigo: order.codigo, creadoEn: order.creadoEn, tipoMueble: order.tipoMueble, muebles: order.muebles.map((item) => ({ nombre: item.nombre, precioAcordado: item.precioAcordado })), cliente: order.cliente, vendedor: order.vendedor, precioAcordado: order.precioAcordado, anticipo: order.anticipo, saldoPendiente: order.saldoPendiente, fechaEntrega: order.fechaEntrega }} />
       </section>
     </div>
     </div>

@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { advancePedidoStatusAction, deliverPedidoAction } from "@/app/pedidos/actions";
 import { useToast } from "@/components/toast-provider";
 import { Select } from "@/components/ui/select";
+import { SaleViewDialog } from "@/components/sale-view-dialog";
 
 type Supplier = { id: string; nombreRazonSocial: string };
 
@@ -15,6 +15,7 @@ export function PedidoDetailActions({ pedidoId, estado, ventaId, proveedorId, pr
   const [receiptType, setReceiptType] = useState("NOTA_VENTA");
   const pushToast = useToast();
   const [finalSaleId, setFinalSaleId] = useState(ventaId);
+  const [showFinalReceipt, setShowFinalReceipt] = useState(false);
   const [selectedSupplierId, setSelectedSupplierId] = useState(proveedorId ?? "");
 
   function advance() {
@@ -68,7 +69,10 @@ export function PedidoDetailActions({ pedidoId, estado, ventaId, proveedorId, pr
           <button className={btn} type="button" onClick={deliver} disabled={pending}>{pending ? "Registrando entrega…" : "Registrar entrega y cancelar saldo"}</button>
         </div>
       )}
-      {estado === "ENTREGADO" && finalSaleId && <Link className="inline-flex min-h-9 w-fit items-center rounded-lg border border-line bg-white px-4 text-[13px] font-semibold text-sage no-underline hover:bg-[#f3f4f6]" href={`/ventas/${finalSaleId}`}>Ver comprobante final</Link>}
+      {estado === "ENTREGADO" && finalSaleId && <>
+        <button className="inline-flex min-h-9 w-fit items-center rounded-lg border border-line bg-white px-4 text-[13px] font-semibold text-sage transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={() => setShowFinalReceipt(true)}>Ver comprobante final</button>
+        <SaleViewDialog saleId={finalSaleId} codigo="Comprobante final" open={showFinalReceipt} onClose={() => setShowFinalReceipt(false)} />
+      </>}
     </section>
   );
 }

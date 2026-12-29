@@ -12,6 +12,7 @@ import { pedidoBadge, pedidoStatusLabels } from "@/lib/pedido-status";
 type PedidoRow = {
   id: string;
   codigo: string;
+  creadoEn: string;
   tipoMueble: string;
   estado: string;
   precioAcordado: string;
