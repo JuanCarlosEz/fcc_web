@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Calendar, CalendarClock, ChevronDown, CircleDot, Search, X } from "lucide-react";
 import { PedidoViewDialog } from "@/components/pedido-view-dialog";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { pedidoBadge, pedidoStatusLabels } from "@/lib/pedido-status";
 
 type PedidoRow = {
   id: string;
@@ -24,15 +29,27 @@ type PedidoRow = {
   ventaId: string | null;
 };
 
-const labels: Record<string, string> = {
-  PENDIENTE: "Pendiente",
-  EN_ELABORACION: "En elaboración",
-  LISTO_PARA_ENTREGA: "Listo para entrega",
-  ENTREGADO: "Entregado",
-};
+type Filters = { buscar: string; estado: string; entregaDesde: string; entregaHasta: string };
 
-export function PedidosTable({ orders, filters, proveedores }: { orders: PedidoRow[]; filters: { buscar: string; estado: string; entregaDesde: string; entregaHasta: string }; proveedores: { id: string; nombreRazonSocial: string }[] }) {
+const iconPad = { paddingLeft: "2.25rem", paddingRight: "2.25rem" } as const;
+const iconLeft = "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
+const iconRight = "pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
+const th = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted";
+
+function buildUrl(values: Filters) {
+  const params = new URLSearchParams();
+  if (values.buscar.trim()) params.set("buscar", values.buscar.trim());
+  if (values.estado) params.set("estado", values.estado);
+  if (values.entregaDesde) params.set("entregaDesde", values.entregaDesde);
+  if (values.entregaHasta) params.set("entregaHasta", values.entregaHasta);
+  const query = params.toString();
+  return query ? `/pedidos?${query}` : "/pedidos";
+}
+
+export function PedidosTable({ orders, filters, proveedores }: { orders: PedidoRow[]; filters: Filters; proveedores: { id: string; nombreRazonSocial: string }[] }) {
+  const router = useRouter();
   const hasFilters = Boolean(filters.buscar || filters.estado || filters.entregaDesde || filters.entregaHasta);
+  const [search, setSearch] = useState(filters.buscar);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const returnFocusRef = useRef<HTMLTableRowElement | null>(null);
   const closeDialog = useCallback(() => {
@@ -40,48 +57,96 @@ export function PedidosTable({ orders, filters, proveedores }: { orders: PedidoR
     window.requestAnimationFrame(() => returnFocusRef.current?.focus());
   }, []);
   const selectedOrder = selectedOrderId ? orders.find((order) => order.id === selectedOrderId) : null;
+
+  function apply(next: Partial<Filters>) {
+    router.push(buildUrl({ ...filters, buscar: search, ...next }));
+  }
+
+  useEffect(() => {
+    if (search.trim() === filters.buscar) return;
+    const timer = window.setTimeout(() => router.push(buildUrl({ ...filters, buscar: search })), 500);
+    return () => window.clearTimeout(timer);
+  }, [search, filters, router]);
+
   return (
-    <>
-    <form className="mb-3 grid grid-cols-1 items-end gap-3 rounded-xl border border-stone-200 bg-ivory p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-[minmax(200px,1.5fr)_minmax(145px,1fr)_repeat(2,minmax(145px,1fr))_auto]" method="get" action="/pedidos" aria-label="Filtrar pedidos">
-      <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600">Cliente o mueble<input className="h-10 min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" name="buscar" type="search" maxLength={120} placeholder="Nombre de cliente o mueble" defaultValue={filters.buscar} /></label>
-      <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600">Estado<select className="h-10 min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" name="estado" defaultValue={filters.estado} onChange={(event) => event.currentTarget.form?.requestSubmit()}><option value="">Todos los estados</option>{Object.keys(labels).map((status) => <option key={status} value={status}>{labels[status]}</option>)}</select></label>
-      <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600">Entrega desde<input className="h-10 min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" type="date" name="entregaDesde" defaultValue={filters.entregaDesde} max={filters.entregaHasta || undefined} /></label>
-      <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-stone-600">Entrega hasta<input className="h-10 min-w-0 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" type="date" name="entregaHasta" defaultValue={filters.entregaHasta} min={filters.entregaDesde || undefined} /></label>
-      <div className="flex items-center gap-3"><button className="min-h-10 rounded-lg bg-sage px-4 text-sm font-semibold text-white hover:bg-walnut" type="submit">Filtrar</button>{hasFilters && <Link className="text-sm font-semibold text-sage hover:underline" href="/pedidos">Limpiar</Link>}</div>
-    </form>
-    <p className="mb-3 text-sm text-muted" role="status">{orders.length} {orders.length === 1 ? "pedido encontrado" : "pedidos encontrados"}</p>
-    {!orders.length ? <div className="rounded-xl border border-dashed border-stone-300 bg-ivory p-8 text-center"><strong className="text-sm font-semibold text-ink">{hasFilters ? "No se encontraron pedidos con esos filtros." : "Aún no hay pedidos registrados."}</strong><p className="mb-0 mt-2 text-sm text-muted">{hasFilters ? "Prueba con otro cliente, mueble, estado o fecha de entrega." : "Registra el pedido de un mueble a medida para comenzar."}</p></div> : <div className="overflow-x-auto rounded-xl border border-stone-200 bg-ivory shadow-sm">
-      <table className="w-full min-w-[900px] table-fixed border-collapse text-left">
-        <thead><tr className="border-b border-stone-200 bg-stone-50 text-[10px] uppercase tracking-wider text-muted"><th className="w-[13%] px-3 py-3">Código</th><th className="w-[17%] px-3 py-3">Cliente</th><th className="w-[17%] px-3 py-3">Mueble</th><th className="w-[13%] px-3 py-3">Estado</th><th className="w-[12%] px-3 py-3">Entrega</th><th className="w-[10%] px-3 py-3">Precio</th><th className="w-[9%] px-3 py-3">Adelanto</th><th className="w-[9%] px-3 py-3">Saldo</th></tr></thead>
-        <tbody>{orders.map((order) => (
-          <tr
-            key={order.id}
-            className="cursor-pointer border-b border-stone-100 text-sm text-stone-700 transition-colors last:border-0 hover:bg-sage/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sage"
-            tabIndex={0}
-            aria-haspopup="dialog"
-            aria-label={`Ver pedido ${order.codigo} de ${order.cliente.nombreRazonSocial}`}
-            onClick={(event) => { returnFocusRef.current = event.currentTarget; setSelectedOrderId(order.id); }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                returnFocusRef.current = event.currentTarget;
-                setSelectedOrderId(order.id);
-              }
-            }}
-          >
-            <td className="break-all px-3 py-3 align-middle font-mono text-xs text-muted" data-label="Código" title={order.codigo}>{order.codigo}</td>
-            <td className="break-words px-3 py-3 align-middle font-medium text-ink" data-label="Cliente">{order.cliente.nombreRazonSocial}</td>
-            <td className="break-words px-3 py-3 align-middle" data-label="Mueble">{order.tipoMueble}</td>
-            <td className="px-3 py-3 align-middle" data-label="Estado"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${order.estado === "PENDIENTE" ? "bg-amber-100 text-amber-800" : order.estado === "EN_ELABORACION" ? "bg-sky-100 text-sky-800" : order.estado === "LISTO_PARA_ENTREGA" ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-700"}`}>{labels[order.estado]}</span></td>
-            <td className="px-3 py-3 align-middle text-xs" data-label="Entrega">{new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(`${order.fechaEntrega}T12:00:00`))}</td>
-            <td className="whitespace-nowrap px-3 py-3 align-middle text-xs" data-label="Precio">S/ {order.precioAcordado}</td>
-            <td className="whitespace-nowrap px-3 py-3 align-middle text-xs" data-label="Adelanto">S/ {order.anticipo}</td>
-            <td className="whitespace-nowrap px-3 py-3 align-middle text-xs font-semibold text-ink" data-label="Saldo">S/ {order.saldoPendiente}</td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </div>}
-    {selectedOrder && <PedidoViewDialog order={selectedOrder} proveedores={proveedores} open onClose={closeDialog} />}
-    </>
+    <div className="grid min-w-0 gap-3">
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center" role="search" aria-label="Filtrar pedidos">
+        <div className="relative min-w-0 flex-1">
+          <label className="sr-only" htmlFor="pedidos-buscar">Buscar cliente o mueble</label>
+          <Search className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Input id="pedidos-buscar" style={{ paddingLeft: "2.25rem" }} type="search" maxLength={120} placeholder="Buscar por cliente o mueble…" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </div>
+        <div className="relative lg:w-52">
+          <label className="sr-only" htmlFor="pedidos-estado">Estado</label>
+          <CircleDot className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Select id="pedidos-estado" style={iconPad} value={filters.estado} onChange={(event) => apply({ estado: event.target.value })}>
+            <option value="">Todos los estados</option>
+            {Object.entries(pedidoStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+          <ChevronDown className={iconRight} strokeWidth={1.75} aria-hidden="true" />
+        </div>
+        <div className="relative lg:w-48">
+          <label className="sr-only" htmlFor="pedidos-desde">Entrega desde</label>
+          <Calendar className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Input id="pedidos-desde" style={{ paddingLeft: "2.25rem" }} type="date" title="Entrega desde" max={filters.entregaHasta || undefined} value={filters.entregaDesde} onChange={(event) => apply({ entregaDesde: event.target.value })} />
+        </div>
+        <div className="relative lg:w-48">
+          <label className="sr-only" htmlFor="pedidos-hasta">Entrega hasta</label>
+          <CalendarClock className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Input id="pedidos-hasta" style={{ paddingLeft: "2.25rem" }} type="date" title="Entrega hasta" min={filters.entregaDesde || undefined} value={filters.entregaHasta} onChange={(event) => apply({ entregaHasta: event.target.value })} />
+        </div>
+        {hasFilters && (
+          <Link className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-sage no-underline transition-colors hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" href="/pedidos"><X className="size-3.5" strokeWidth={2} aria-hidden="true" /> Limpiar</Link>
+        )}
+        <span className="shrink-0 px-1 text-xs font-medium tabular-nums text-[#6b7280]" role="status">{orders.length} {orders.length === 1 ? "pedido" : "pedidos"}</span>
+      </div>
+
+      {!orders.length ? (
+        <div className="grid place-items-center gap-1 rounded-card border border-dashed border-line bg-white px-6 py-10 text-center">
+          <strong className="text-sm font-semibold text-ink">{hasFilters ? "No se encontraron pedidos con esos filtros" : "Aún no hay pedidos registrados"}</strong>
+          <p className="m-0 text-xs text-muted">{hasFilters ? "Prueba con otro cliente, mueble, estado o fecha de entrega." : "Registra el pedido de un mueble a medida para comenzar."}</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-card border border-line bg-white shadow-card">
+          <table className="w-full min-w-[900px] border-collapse text-left">
+            <thead><tr className="border-b border-line bg-[#f8f9fa]"><th className={th} scope="col">Código</th><th className={th} scope="col">Cliente</th><th className={th} scope="col">Mueble</th><th className={th} scope="col">Estado</th><th className={th} scope="col">Entrega</th><th className={`${th} text-right`} scope="col">Precio</th><th className={`${th} text-right`} scope="col">Adelanto</th><th className={`${th} text-right`} scope="col">Saldo</th></tr></thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr
+                  key={order.id}
+                  className="cursor-pointer border-b border-line/70 text-[13px] text-ink/80 transition-colors last:border-0 hover:bg-[#f8f9fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage"
+                  tabIndex={0}
+                  aria-haspopup="dialog"
+                  aria-label={`Ver pedido ${order.codigo} de ${order.cliente.nombreRazonSocial}`}
+                  onClick={(event) => { returnFocusRef.current = event.currentTarget; setSelectedOrderId(order.id); }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      returnFocusRef.current = event.currentTarget;
+                      setSelectedOrderId(order.id);
+                    }
+                  }}
+                >
+                  <td className="whitespace-nowrap px-4 py-2.5 align-middle font-mono text-xs text-muted" title={order.codigo}>{order.codigo}</td>
+                  <td className="px-4 py-2.5 align-middle">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e6eef2] text-xs font-semibold text-sage" aria-hidden="true">{order.cliente.nombreRazonSocial.trim().charAt(0).toUpperCase()}</span>
+                      <span className="truncate font-semibold text-ink">{order.cliente.nombreRazonSocial}</span>
+                    </div>
+                  </td>
+                  <td className="max-w-48 truncate px-4 py-2.5 align-middle" title={order.tipoMueble}>{order.tipoMueble}</td>
+                  <td className="px-4 py-2.5 align-middle"><span className={pedidoBadge(order.estado)}>{pedidoStatusLabels[order.estado] ?? order.estado}</span></td>
+                  <td className="whitespace-nowrap px-4 py-2.5 align-middle text-xs tabular-nums">{new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(`${order.fechaEntrega}T12:00:00`))}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right align-middle text-xs tabular-nums">S/ {order.precioAcordado}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right align-middle text-xs tabular-nums">S/ {order.anticipo}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right align-middle text-xs font-semibold tabular-nums text-ink">S/ {order.saldoPendiente}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {selectedOrder && <PedidoViewDialog order={selectedOrder} proveedores={proveedores} open onClose={closeDialog} />}
+    </div>
   );
 }

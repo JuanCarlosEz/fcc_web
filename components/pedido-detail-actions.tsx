@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { advancePedidoStatusAction, deliverPedidoAction } from "@/app/pedidos/actions";
 import { useToast } from "@/components/toast-provider";
+import { Select } from "@/components/ui/select";
 
 type Supplier = { id: string; nombreRazonSocial: string };
 
@@ -33,26 +34,41 @@ export function PedidoDetailActions({ pedidoId, estado, ventaId, proveedorId, pr
     });
   }
 
+  const btn = "inline-flex min-h-10 w-fit items-center justify-center rounded-md bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  const label = "text-[13px] font-semibold text-ink/80";
+
   return (
-    <section className="grid gap-3 rounded-xl border border-stone-200 bg-ivory p-5 shadow-sm">
-      <h2 className="m-0 text-base font-semibold text-ink">Seguimiento y entrega</h2>
-      {estado === "PENDIENTE" && <div className="grid max-w-lg gap-3">
-        <p className="m-0 text-sm text-muted">Designa al proveedor que fabricará el mueble antes de iniciar la elaboración.</p>
-        {proveedores.length ? <label className="grid gap-1.5 text-xs font-semibold text-stone-600" htmlFor="pedido-proveedor">Proveedor<select className="h-10 rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" id="pedido-proveedor" value={selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)} required><option value="" disabled>Selecciona un proveedor</option>{proveedores.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.nombreRazonSocial}</option>)}</select></label> : <p className="m-0 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="status">No hay proveedores activos. Solicita al administrador que registre uno en el módulo Proveedores.</p>}
-        <button className="min-h-10 w-fit rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut disabled:opacity-60" type="button" onClick={advance} disabled={pending || !selectedSupplierId || proveedores.length === 0}>{pending ? "Actualizando…" : "Iniciar elaboración"}</button>
-      </div>}
-      {estado === "EN_ELABORACION" && <button className="min-h-10 w-fit rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut disabled:opacity-60" type="button" onClick={advance} disabled={pending}>{pending ? "Actualizando…" : "Marcar listo para entrega"}</button>}
-      {estado === "LISTO_PARA_ENTREGA" && (
-        <div className="grid max-w-lg gap-3">
-          <p className="m-0 text-sm text-muted">Confirma la entrega para cancelar el saldo pendiente y generar el comprobante final.</p>
-          <label className="grid gap-1.5 text-xs font-semibold text-stone-600" htmlFor="pedido-comprobante-final">Tipo de comprobante</label>
-          <select className="h-10 rounded-lg border border-stone-300 bg-white px-3 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20" id="pedido-comprobante-final" value={receiptType} onChange={(event) => setReceiptType(event.target.value)}>
-            <option value="NOTA_VENTA">Nota de venta</option><option value="BOLETA">Boleta</option><option value="FACTURA">Factura</option>
-          </select>
-          <button className="min-h-10 w-fit rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut disabled:opacity-60" type="button" onClick={deliver} disabled={pending}>{pending ? "Registrando entrega…" : "Registrar entrega y cancelar saldo"}</button>
+    <section className="grid gap-2.5 rounded-lg border border-line bg-white p-3">
+      <h2 className="m-0 text-[13px] font-semibold text-ink">Seguimiento y entrega</h2>
+      {estado === "PENDIENTE" && (
+        <div className="grid gap-2.5">
+          <p className="m-0 text-xs text-muted">Designa al proveedor que fabricará el mueble antes de iniciar la elaboración.</p>
+          {proveedores.length ? (
+            <div className="grid gap-1.5">
+              <label className={label} htmlFor="pedido-proveedor">Proveedor</label>
+              <Select id="pedido-proveedor" value={selectedSupplierId} onChange={(event) => setSelectedSupplierId(event.target.value)} required>
+                <option value="" disabled>Selecciona un proveedor</option>
+                {proveedores.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.nombreRazonSocial}</option>)}
+              </Select>
+            </div>
+          ) : <p className="m-0 rounded-lg border border-mahogany/20 bg-mahogany/5 p-3 text-[13px] text-mahogany" role="status">No hay proveedores activos. Solicita al administrador que registre uno en el módulo Proveedores.</p>}
+          <button className={btn} type="button" onClick={advance} disabled={pending || !selectedSupplierId || proveedores.length === 0}>{pending ? "Actualizando…" : "Iniciar elaboración"}</button>
         </div>
       )}
-      {estado === "ENTREGADO" && finalSaleId && <Link className="w-fit rounded-lg bg-sage/10 px-4 py-2.5 text-sm font-semibold text-sage hover:bg-sage/15" href={`/ventas/${finalSaleId}`}>Ver comprobante final</Link>}
+      {estado === "EN_ELABORACION" && <button className={btn} type="button" onClick={advance} disabled={pending}>{pending ? "Actualizando…" : "Marcar listo para entrega"}</button>}
+      {estado === "LISTO_PARA_ENTREGA" && (
+        <div className="grid gap-2.5">
+          <p className="m-0 text-xs text-muted">Confirma la entrega para cancelar el saldo pendiente y generar el comprobante final.</p>
+          <div className="grid gap-1.5">
+            <label className={label} htmlFor="pedido-comprobante-final">Tipo de comprobante</label>
+            <Select id="pedido-comprobante-final" value={receiptType} onChange={(event) => setReceiptType(event.target.value)}>
+              <option value="NOTA_VENTA">Nota de venta</option><option value="BOLETA">Boleta</option><option value="FACTURA">Factura</option>
+            </Select>
+          </div>
+          <button className={btn} type="button" onClick={deliver} disabled={pending}>{pending ? "Registrando entrega…" : "Registrar entrega y cancelar saldo"}</button>
+        </div>
+      )}
+      {estado === "ENTREGADO" && finalSaleId && <Link className="inline-flex min-h-9 w-fit items-center rounded-lg border border-line bg-white px-4 text-[13px] font-semibold text-sage no-underline hover:bg-[#f3f4f6]" href={`/ventas/${finalSaleId}`}>Ver comprobante final</Link>}
     </section>
   );
 }

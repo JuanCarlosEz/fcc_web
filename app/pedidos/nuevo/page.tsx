@@ -16,7 +16,7 @@ export default async function NuevoPedidoPage() {
     select: { id: true, nombreRazonSocial: true, tipoDocumento: true, numeroDocumento: true },
   });
   return (
-    <ModulePage title="Registrar pedido" activeHref="/pedidos" subtitle="Registra el diseño, precio acordado y fecha de entrega." toolbar={<Link className="rounded-lg px-3 py-2 text-sm font-semibold text-sage hover:bg-sage/5" href="/pedidos">Volver a pedidos</Link>}>
+    <ModulePage title="Registrar pedido" activeHref="/pedidos" toolbar={<Link className="rounded-md px-3 py-2 text-[13px] font-semibold text-sage no-underline hover:bg-[#f3f4f6]" href="/pedidos">Volver a pedidos</Link>}>
       <PedidoForm clients={clients} />
     </ModulePage>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Armchair } from "lucide-react";
+import { Armchair, ImagePlus, Plus, X } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { createPedidoAction, type PedidoFormState } from "@/app/pedidos/actions";
 import { createPedidoImageSignature } from "@/app/pedidos/image-actions";
@@ -9,15 +9,17 @@ import { ToastMessage, ToastRedirect } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
 import { clientDocumentLabel } from "@/lib/client-document";
 import { SuccessMorphButton } from "@/components/success-morph-button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 type Client = { id: string; nombreRazonSocial: string; tipoDocumento: string; numeroDocumento: string };
 type FurnitureDraft = { key: number; nombre: string; especificaciones: string; precio: string; file: File | null; preview: string; imagenUrl: string; imagenId: string };
 const initialState: PedidoFormState = { status: "idle", message: "" };
 const money = (value: number) => (Number.isFinite(value) ? value : 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const field = "grid min-w-0 content-start gap-1.5 text-xs font-semibold text-stone-600";
-const control = "min-h-11 w-full min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-normal text-ink outline-none transition focus:border-sage focus:ring-2 focus:ring-sage/20";
-const validControl = "!border-emerald-500 focus:!border-emerald-600 focus:!ring-emerald-500/20";
-const feedbackClass = "min-h-4 text-xs font-normal leading-4";
+const labelClass = "text-[13px] font-semibold leading-5 text-ink/80";
+const fieldClass = "grid min-w-0 content-start gap-1.5";
+const btnGhost = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#d5dae0] bg-white px-4 text-[13px] font-semibold text-ink no-underline transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage";
 const blankFurniture = (key: number): FurnitureDraft => ({ key, nombre: "", especificaciones: "", precio: "", file: null, preview: "", imagenUrl: "", imagenId: "" });
 const validMoney = (value: string) => /^\d{1,10}(\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= 9999999999.99;
 function isValidCalendarDate(value: string) {
@@ -40,6 +42,7 @@ export function PedidoForm({ clients, onSuccess, onCancel }: { clients: Client[]
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverPending, startTransition] = useTransition();
+  const embedded = Boolean(onCancel);
 
   useEffect(() => () => previewUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
@@ -56,12 +59,12 @@ export function PedidoForm({ clients, onSuccess, onCancel }: { clients: Client[]
 
   function selectImage(key: number, file?: File) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { updateFurniture(key, { file: null }); setUploadMessage("Selecciona un archivo de imagen para cada boceto."); return; }
+    if (!file.type.startsWith("image/")) { setUploadMessage("Selecciona un archivo de imagen para cada boceto."); return; }
     if (file.size > 10 * 1024 * 1024) { setUploadMessage("Cada imagen puede pesar hasta 10 MB."); return; }
     const preview = URL.createObjectURL(file);
     previewUrls.current.push(preview);
-    updateFurniture(key, { file, preview });
-    setUploadMessage("Las imágenes se subirán a Cloudinary al guardar el pedido y su adelanto.");
+    updateFurniture(key, { file, preview, imagenUrl: "", imagenId: "" });
+    setUploadMessage("Las imágenes se subirán al guardar el pedido y su adelanto.");
   }
 
   async function uploadReference(file: File) {
@@ -110,61 +113,88 @@ export function PedidoForm({ clients, onSuccess, onCancel }: { clients: Client[]
   }
 
   return (
-    <section className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-stone-200 bg-ivory shadow-sm">
-      <header className="sticky top-0 z-10 border-b border-stone-200 bg-ivory/95 px-5 py-4 backdrop-blur sm:px-6"><h2 className="m-0 text-lg font-semibold text-ink">Datos del pedido a medida</h2><p className="mb-0 mt-1 text-sm text-muted">Registra de 1 a 20 muebles. Se calculará un adelanto del 50 % del total.</p></header>
-      {clients.length === 0 && <p className="m-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">Registra un cliente antes de crear un pedido.</p>}
-      <form action={formAction} className="grid gap-5 p-5 sm:p-6" ref={formRef} onSubmit={submitOrder}>
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-          <label className={`${field} md:col-span-2`} htmlFor="pedido-cliente">Cliente
-            <select className={`${control} ${touched.cliente && clienteId ? validControl : ""}`} id="pedido-cliente" name="clienteId" value={clienteId} onChange={(event) => setClienteId(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, cliente: true }))} aria-invalid={touched.cliente && !clienteId} required>
+    <section className={embedded ? "" : "overflow-hidden rounded-card border border-line bg-white shadow-card"}>
+      {clients.length === 0 && <p className="m-3 rounded-lg border border-mahogany/20 bg-mahogany/5 p-3 text-[13px] text-mahogany">Registra un cliente antes de crear un pedido.</p>}
+      <form action={formAction} className={`grid gap-3 ${embedded ? "" : "p-4 sm:p-5"}`} ref={formRef} onSubmit={submitOrder}>
+        <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className={fieldClass}>
+            <label className={labelClass} htmlFor="pedido-cliente">Cliente</label>
+            <Select id="pedido-cliente" name="clienteId" value={clienteId} data-valid={touched.cliente && Boolean(clienteId)} onChange={(event) => setClienteId(event.target.value)} onBlur={() => setTouched((current) => ({ ...current, cliente: true }))} aria-invalid={touched.cliente && !clienteId} required>
               <option value="" disabled>Selecciona un cliente</option>
               {clients.map((client) => <option value={client.id} key={client.id}>{client.nombreRazonSocial} — {clientDocumentLabel(client.tipoDocumento)}: {client.numeroDocumento}</option>)}
-            </select>
-            <small className={`${feedbackClass} ${touched.cliente ? clienteId ? "text-emerald-700" : "text-amber-700" : "text-transparent"}`} aria-live="polite">{touched.cliente ? clienteId ? "✓ Cliente seleccionado." : "Selecciona un cliente registrado." : " "}</small>
-          </label>
-          <label className={field} htmlFor="pedido-fecha">Fecha acordada de entrega
-            <input className={`${control} ${touched.fecha && validDate ? validControl : ""}`} id="pedido-fecha" name="fechaEntrega" type="date" value={fechaEntrega} onChange={(event) => setFechaEntrega(event.target.value)} onFocus={() => setTouched((current) => ({ ...current, fecha: true }))} aria-invalid={touched.fecha && !validDate} required />
-            <small className={`${feedbackClass} ${touched.fecha ? validDate ? "text-emerald-700" : "text-amber-700" : "text-transparent"}`} aria-live="polite">{touched.fecha ? validDate ? "✓ Fecha válida." : "Selecciona una fecha de entrega válida." : " "}</small>
-          </label>
-          <div className="grid content-center gap-1 rounded-xl bg-sage/5 p-4 text-sm" aria-live="polite"><div className="flex justify-between gap-2 text-stone-600"><span>Total de los muebles</span><strong className="text-ink">S/ {money(total)}</strong></div><div className="flex justify-between gap-2 text-stone-600"><span>Adelanto requerido (50 %)</span><strong className="text-sage">S/ {money(advance)}</strong></div><div className="flex justify-between gap-2 text-stone-600"><span>Saldo pendiente</span><strong className="text-sage">S/ {money(balance)}</strong></div></div>
+            </Select>
+            {touched.cliente && !clienteId && <small className="text-xs text-red-600" role="status">Selecciona un cliente registrado.</small>}
+          </div>
+          <div className={fieldClass}>
+            <label className={labelClass} htmlFor="pedido-fecha">Fecha de entrega</label>
+            <Input id="pedido-fecha" name="fechaEntrega" type="date" value={fechaEntrega} data-valid={touched.fecha && validDate} onChange={(event) => setFechaEntrega(event.target.value)} onBlur={() => setTouched((current) => ({ ...current, fecha: true }))} aria-invalid={touched.fecha && !validDate} required />
+            {touched.fecha && !validDate && <small className="text-xs text-red-600" role="status">Selecciona una fecha válida.</small>}
+          </div>
         </div>
 
-        <section className="grid gap-4" aria-labelledby="pedido-muebles-titulo">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 id="pedido-muebles-titulo" className="m-0 text-base font-semibold text-ink">Muebles del pedido</h3><p className="mb-0 mt-1 text-xs text-muted">Cada mueble tiene sus propias especificaciones, precio y referencia visual.</p></div><button className="min-h-10 rounded-lg border border-sage/40 bg-white px-3 text-sm font-semibold text-sage hover:bg-sage/5 disabled:opacity-50" type="button" onClick={() => { if (muebles.length < 20) setMuebles((current) => [...current, blankFurniture(nextKey.current++)]); }} disabled={muebles.length >= 20}>+ Agregar mueble</button></div>
-          {muebles.map((item, index) => {
-            const nameValid = item.nombre.trim().length >= 2 && item.nombre.trim().length <= 120;
-            const specsValid = item.especificaciones.trim().length >= 2 && item.especificaciones.trim().length <= 5000;
-            const priceValid = validMoney(item.precio);
-            return <article className="grid min-w-0 gap-4 rounded-xl border border-stone-200 bg-white p-4 sm:p-5" key={item.key}>
-              <header className="flex items-center justify-between gap-3 border-b border-stone-100 pb-3"><h4 className="m-0 text-sm font-semibold text-ink">Mueble {index + 1}</h4>{muebles.length > 1 && <button className="rounded-md px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50" type="button" onClick={() => setMuebles((current) => current.filter((draft) => draft.key !== item.key))}>Quitar</button>}</header>
-              <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2">
-                <label className={field} htmlFor={`pedido-mueble-nombre-${item.key}`}>Tipo o nombre del mueble
-                  <input className={`${control} ${nameValid ? validControl : ""}`} id={`pedido-mueble-nombre-${item.key}`} value={item.nombre} minLength={2} maxLength={120} onChange={(event) => updateFurniture(item.key, { nombre: event.target.value })} required aria-invalid={!nameValid} />
-                  <small className={`${feedbackClass} ${nameValid ? "text-emerald-700" : "text-amber-700"}`} aria-live="polite">{nameValid ? "✓ Nombre válido." : item.nombre ? "Ingresa al menos 2 caracteres (máximo 120)." : "Ingresa el nombre del mueble."}</small>
-                </label>
-                <label className={field} htmlFor={`pedido-mueble-precio-${item.key}`}>Precio acordado (S/)
-                  <input className={`${control} ${priceValid ? validControl : ""}`} id={`pedido-mueble-precio-${item.key}`} type="number" min="0.01" max="9999999999.99" step="0.01" value={item.precio} onChange={(event) => updateFurniture(item.key, { precio: event.target.value })} required aria-invalid={!priceValid} />
-                  <small className={`${feedbackClass} ${priceValid ? "text-emerald-700" : "text-amber-700"}`} aria-live="polite">{priceValid ? "✓ Precio válido." : "Ingresa un importe mayor que cero con hasta 2 decimales."}</small>
-                </label>
-                <label className={`${field} md:col-span-2`} htmlFor={`pedido-mueble-especificaciones-${item.key}`}>Especificaciones solicitadas
-                  <textarea className={`${control} min-h-24 resize-y ${specsValid ? validControl : ""}`} id={`pedido-mueble-especificaciones-${item.key}`} rows={4} minLength={2} maxLength={5000} value={item.especificaciones} onChange={(event) => updateFurniture(item.key, { especificaciones: event.target.value })} required placeholder="Medidas, materiales, distribución, acabado y otros detalles." aria-invalid={!specsValid} />
-                  <small className={`${feedbackClass} ${specsValid ? "text-emerald-700" : "text-amber-700"}`} aria-live="polite">{specsValid ? "✓ Especificaciones válidas." : `${item.especificaciones.trim().length}/5000 caracteres; mínimo 2.`}</small>
-                </label>
-                <label className={`${field} md:col-span-2`} htmlFor={`pedido-mueble-imagen-${item.key}`}>Boceto o imagen de referencia <span className="font-normal text-muted">opcional · máximo 10 MB</span>
-                  <input className="w-full rounded-lg border border-stone-300 bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-sage/10 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-sage disabled:opacity-60" id={`pedido-mueble-imagen-${item.key}`} type="file" accept="image/*" onChange={(event) => selectImage(item.key, event.target.files?.[0])} disabled={uploading || pending} />
-                  {item.preview && <img className="max-h-52 w-full max-w-sm rounded-lg border border-stone-200 bg-stone-50 object-contain" src={item.preview} alt={`Referencia visual de ${item.nombre || `mueble ${index + 1}`}`} />}
-                </label>
-              </div>
-            </article>;
-          })}
-          <small className="text-xs text-muted">Puedes registrar entre 1 y 20 muebles en un pedido.</small>
-        </section>
+        <div className="rounded-lg border border-line bg-white">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+            <span className="flex items-center gap-2"><span className={labelClass}>Muebles</span><span className="rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#6b7280]">{muebles.length}/20</span></span>
+            <button className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#d5dae0] bg-white px-3 text-xs font-semibold text-ink transition-colors hover:bg-[#f3f4f6] disabled:opacity-50" type="button" onClick={() => { if (muebles.length < 20) setMuebles((current) => [...current, blankFurniture(nextKey.current++)]); }} disabled={muebles.length >= 20}><Plus className="size-4 text-sage" strokeWidth={1.75} aria-hidden="true" /> Agregar</button>
+          </div>
+          <div className="divide-y divide-line">
+            {muebles.map((item, index) => {
+              const nameValid = item.nombre.trim().length >= 2 && item.nombre.trim().length <= 120;
+              const specsValid = item.especificaciones.trim().length >= 2 && item.especificaciones.trim().length <= 5000;
+              const priceValid = validMoney(item.precio);
+              return (
+                <div className="grid gap-3 p-3" key={item.key}>
+                  <div className="grid grid-cols-[minmax(0,1fr)_120px_32px] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_150px_32px]">
+                    <div className={fieldClass}>
+                      <label className={labelClass} htmlFor={`pedido-mueble-nombre-${item.key}`}>Mueble {index + 1}</label>
+                      <Input id={`pedido-mueble-nombre-${item.key}`} value={item.nombre} minLength={2} maxLength={120} placeholder="Ej. Ropero de tres puertas" data-valid={nameValid} aria-invalid={Boolean(item.nombre) && !nameValid} onChange={(event) => updateFurniture(item.key, { nombre: event.target.value })} required />
+                    </div>
+                    <div className={fieldClass}>
+                      <label className={labelClass} htmlFor={`pedido-mueble-precio-${item.key}`}>Precio (S/)</label>
+                      <Input id={`pedido-mueble-precio-${item.key}`} type="number" min="0.01" max="9999999999.99" step="0.01" placeholder="0.00" value={item.precio} data-valid={priceValid} aria-invalid={Boolean(item.precio) && !priceValid} onChange={(event) => updateFurniture(item.key, { precio: event.target.value })} required />
+                    </div>
+                    <button className="grid size-9 place-items-center rounded-md border-0 bg-transparent text-[#8b9298] transition-colors hover:bg-mahogany/10 hover:text-mahogany disabled:opacity-40" type="button" onClick={() => setMuebles((current) => current.filter((draft) => draft.key !== item.key))} disabled={muebles.length === 1} aria-label={`Quitar mueble ${index + 1}`} title="Quitar mueble"><X className="size-4" strokeWidth={2} aria-hidden="true" /></button>
+                  </div>
+                  <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                    <div className={fieldClass}>
+                      <label className={labelClass} htmlFor={`pedido-mueble-especificaciones-${item.key}`}>Especificaciones</label>
+                      <Textarea id={`pedido-mueble-especificaciones-${item.key}`} rows={2} minLength={2} maxLength={5000} value={item.especificaciones} placeholder="Medidas, materiales, distribución y acabados" data-valid={specsValid} aria-invalid={Boolean(item.especificaciones) && !specsValid} onChange={(event) => updateFurniture(item.key, { especificaciones: event.target.value })} required />
+                    </div>
+                    <div className={fieldClass}>
+                      <span className={labelClass}>Boceto <span className="text-xs font-normal text-muted">· opcional</span></span>
+                      {item.preview ? (
+                        <div className="relative size-[4.5rem] overflow-hidden rounded-lg border border-line bg-[#f8f9fa]">
+                          <img className="size-full object-cover" src={item.preview} alt={`Referencia visual de ${item.nombre || `mueble ${index + 1}`}`} />
+                          <button className="absolute right-1 top-1 grid size-4 place-items-center rounded-full border-0 bg-black/55 text-white hover:bg-red-600" type="button" onClick={() => updateFurniture(item.key, { file: null, preview: "", imagenUrl: "", imagenId: "" })} aria-label="Quitar boceto" disabled={uploading || pending}><X className="size-2.5" strokeWidth={2.5} aria-hidden="true" /></button>
+                        </div>
+                      ) : (
+                        <label className="grid size-[4.5rem] cursor-pointer place-items-center rounded-lg border border-dashed border-[#d5dae0] bg-white text-center text-[11px] font-semibold text-muted transition-colors hover:border-sage hover:text-sage">
+                          <span className="grid place-items-center gap-0.5"><ImagePlus className="size-5" strokeWidth={1.5} aria-hidden="true" />Subir</span>
+                          <input className="sr-only" type="file" accept="image/*" onChange={(event) => { selectImage(item.key, event.target.files?.[0]); event.target.value = ""; }} disabled={uploading || pending} />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
 
-        {uploadMessage && <p className={`m-0 text-sm ${uploadMessage.includes("Cloudinary al guardar") ? "text-sage" : uploadMessage.startsWith("Guardando") ? "text-muted" : "text-amber-700"}`} role="status" aria-live="polite">{uploadMessage}</p>}
+        <dl className="m-0 grid grid-cols-3 gap-2" aria-live="polite">
+          {([["Total", total, false], ["Adelanto (50 %)", advance, true], ["Saldo", balance, false]] as const).map(([label, value, highlight]) => (
+            <div className={`min-w-0 rounded-lg px-3 py-2 ${highlight ? "bg-sage/10" : "bg-[#f8f9fa]"}`} key={label}>
+              <dt className="text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{label}</dt>
+              <dd className={`m-0 mt-0.5 break-words text-sm font-semibold tabular-nums ${highlight ? "text-sage" : "text-ink"}`}>S/ {money(value)}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {uploadMessage && <p className={`m-0 text-xs ${uploadMessage.startsWith("Guardando") ? "text-muted" : uploadMessage.includes("al guardar") ? "text-green-700" : "text-red-600"}`} role="status" aria-live="polite">{uploadMessage}</p>}
         {onSuccess ? <ToastMessage state={state.status === "error" ? state : { status: "idle", message: "" }} /> : <ToastRedirect state={state} href="/pedidos" />}
-        {!onSuccess && state.status === "success" && state.pedidoId && <p className="mt-1 text-sm"><Link className="font-semibold text-sage underline" href={`/pedidos/${state.pedidoId}`}>Ver pedido {state.codigo} y recibo de adelanto</Link></p>}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
-          {onCancel ? <button className="min-h-10 rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 transition hover:bg-stone-50" type="button" onClick={onCancel}>Cancelar</button> : <Link className="px-3 py-2 text-sm font-semibold text-sage hover:underline" href="/pedidos">Cancelar</Link>}
+        {!onSuccess && state.status === "success" && state.pedidoId && <Link className="text-sm font-semibold text-sage hover:underline" href={`/pedidos/${state.pedidoId}`}>Ver pedido {state.codigo} y recibo de adelanto</Link>}
+        <footer className="flex flex-col-reverse justify-end gap-2 border-t border-line pt-3 sm:flex-row sm:items-center">
+          {onCancel ? <button className={btnGhost} type="button" onClick={onCancel}>Cancelar</button> : <Link className={btnGhost} href="/pedidos">Cancelar</Link>}
           <SuccessMorphButton
             label="Guardar pedido y adelanto"
             pendingLabel={uploading ? "Guardando imágenes…" : "Guardando pedido…"}
@@ -172,7 +202,7 @@ export function PedidoForm({ clients, onSuccess, onCancel }: { clients: Client[]
             pending={pending || submitting || serverPending || uploading}
             disabled={!canSubmit}
             onSuccessComplete={() => onSuccess?.(state.message)}
-            width={260}
+            width={240}
             Icon={Armchair}
           />
         </footer>

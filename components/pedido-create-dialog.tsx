@@ -9,10 +9,10 @@ type Client = { id: string; nombreRazonSocial: string; tipoDocumento: string; nu
 export function PedidoCreateDialog({ clients, successRedirect, triggerClass, triggerContent }: { clients: Client[]; successRedirect?: string; triggerClass?: string; triggerContent?: ReactNode }) {
   return <ActionDialog
     trigger={triggerContent ?? <><span aria-hidden="true">+</span> Registrar pedido</>}
-    triggerClass={triggerClass ?? "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"}
-    eyebrow="Gestión de pedidos"
+    triggerClass={triggerClass ?? "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"}
+    eyebrow=""
     title="Registrar pedido"
-    description="Registra de uno a veinte muebles, sus referencias, la fecha de entrega y el adelanto."
+    description="Muebles, referencias, entrega y adelanto."
     size="wide"
     successRedirect={successRedirect}
   >

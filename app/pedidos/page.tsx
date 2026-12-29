@@ -7,6 +7,7 @@ import { OrderDueCalendar } from "@/components/order-due-calendar";
 import { PedidoCreateDialog } from "@/components/pedido-create-dialog";
 import { prisma } from "@/lib/prisma";
 import { EstadoPedido, Prisma } from "@/src/generated/prisma/client";
+import { Plus } from "lucide-react";
 
 export const instant = false;
 
@@ -82,10 +83,9 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
 
   return (
     <ModulePage
-      title="Pedidos"
+      title="Gestión de pedidos"
       activeHref="/pedidos"
-      subtitle="Registra muebles a medida, consulta su avance y administra su entrega."
-      toolbar={<div className="flex flex-wrap items-center gap-2"><OrderDueCalendar today={today} orders={calendarOrders.map((order) => ({ ...order, fechaEntrega: order.fechaEntrega.toISOString().slice(0, 10) }))} /><PedidoCreateDialog clients={clients} /></div>}
+      toolbar={<div className="flex flex-wrap items-center gap-2"><OrderDueCalendar today={today} orders={calendarOrders.map((order) => ({ ...order, fechaEntrega: order.fechaEntrega.toISOString().slice(0, 10) }))} /><PedidoCreateDialog clients={clients} triggerContent={<><Plus className="size-4" strokeWidth={2} aria-hidden="true" /> Registrar pedido</>} /></div>}
     >
       <PedidosTable filters={{ buscar: search, estado, entregaDesde, entregaHasta }} proveedores={proveedores} orders={orders.map((order) => ({
         ...order,

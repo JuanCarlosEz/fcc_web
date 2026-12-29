@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ActionDialog } from "@/components/action-dialog";
 import { PedidoDetailActions } from "@/components/pedido-detail-actions";
 import { clientDocumentLabel } from "@/lib/client-document";
+import { pedidoBadge, pedidoStatusLabels } from "@/lib/pedido-status";
 
 type PedidoSupplier = { id: string; nombreRazonSocial: string };
 type PedidoViewData = {
@@ -26,39 +28,114 @@ type PedidoViewData = {
   ventaId: string | null;
 };
 
-const statusLabels: Record<string, string> = {
-  PENDIENTE: "Pendiente",
-  EN_ELABORACION: "En elaboración",
-  LISTO_PARA_ENTREGA: "Listo para entrega",
-  ENTREGADO: "Entregado",
-};
-
 function displayDate(value: string, dateOnly = false) {
   const date = new Date(dateOnly ? `${value.slice(0, 10)}T12:00:00` : value);
   return new Intl.DateTimeFormat("es-PE", { dateStyle: "long", timeZone: "America/Lima" }).format(date);
 }
 
+function InfoCard({ title, iconPath, children }: { title: string; iconPath: string; children: ReactNode }) {
+  return (
+    <section className="min-w-0 rounded-lg border border-line bg-white p-3">
+      <header className="mb-2 flex items-center gap-1.5 border-b border-line pb-2 text-sage">
+        <svg className="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={iconPath} />
+        </svg>
+        <h3 className="m-0 text-[11px] font-semibold uppercase tracking-[.06em] text-ink">{title}</h3>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] text-muted">{label}</dt>
+      <dd className="m-0 break-words text-[13px] font-semibold tabular-nums text-ink">{children}</dd>
+    </div>
+  );
+}
+
 function PedidoDetails({ order, proveedores }: { order: PedidoViewData; proveedores: PedidoSupplier[] }) {
   return (
-    <div className="grid gap-4">
-      <article className="overflow-hidden rounded-xl border border-stone-200 bg-ivory shadow-sm">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 p-5"><div><span className="rounded-md bg-sage/10 px-2 py-1 font-mono text-xs text-sage">{order.codigo}</span><h2 className="mb-2 mt-3 text-xl font-semibold text-ink">{order.tipoMueble}</h2><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${order.estado === "PENDIENTE" ? "bg-amber-100 text-amber-800" : order.estado === "EN_ELABORACION" ? "bg-sky-100 text-sky-800" : order.estado === "LISTO_PARA_ENTREGA" ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-700"}`}>{statusLabels[order.estado] ?? order.estado}</span></div>
-          <strong className="text-xl font-semibold text-sage">S/ {order.precioAcordado}</strong>
-        </header>
-        <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
-          <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Cliente</h3><p className="mb-1 text-sm"><strong>{order.cliente.nombreRazonSocial}</strong></p><p className="mb-1 text-sm">{clientDocumentLabel(order.cliente.tipoDocumento)}: {order.cliente.numeroDocumento}</p><p className="m-0 text-sm">Teléfono: {order.cliente.telefono}</p></section>
-          <section className="grid min-w-0 gap-3 rounded-lg bg-stone-50 p-4 sm:col-span-2"><h3 className="m-0 text-xs font-bold uppercase tracking-wider text-muted">Muebles del pedido ({order.muebles.length})</h3>{order.muebles.map((item, index) => <article className="grid min-w-0 gap-3 rounded-lg border border-stone-200 bg-white p-3 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)]" key={item.id}><div className="grid min-h-36 place-items-center overflow-hidden rounded-md bg-stone-50">{item.imagenReferenciaUrl ? <img className="max-h-52 w-full object-contain" src={item.imagenReferenciaUrl} alt={`Referencia de ${item.nombre}`} /> : <span className="text-xs text-muted">Sin imagen de referencia</span>}</div><div className="grid content-start gap-2"><div className="flex flex-wrap items-start justify-between gap-2"><h4 className="m-0 text-sm font-semibold text-ink">{index + 1}. {item.nombre}</h4><strong className="text-sm text-sage">S/ {item.precioAcordado}</strong></div><p className="m-0 whitespace-pre-wrap break-words text-sm text-stone-700">{item.especificaciones}</p></div></article>)}</section>
-          <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Proveedor de elaboración</h3>{order.proveedor ? <><p className="mb-1 text-sm"><strong>{order.proveedor.nombreRazonSocial}</strong></p><p className="mb-1 text-sm">Teléfono: {order.proveedor.telefono}</p>{order.proveedor.personaContacto && <p className="m-0 text-sm">Contacto: {order.proveedor.personaContacto}</p>}</> : <p className="m-0 text-sm text-muted">Aún no se ha designado un proveedor.</p>}</section>
-          <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted">Pagos</h3><div className="grid gap-2 text-sm"><div className="flex justify-between gap-2"><span>Precio total acordado</span><strong>S/ {order.precioAcordado}</strong></div><div className="flex justify-between gap-2"><span>Adelanto registrado (50 %)</span><strong>S/ {order.anticipo}</strong></div><div className="flex justify-between gap-2 border-t border-stone-200 pt-2"><span>Saldo pendiente</span><strong className="text-sage">S/ {order.saldoPendiente}</strong></div></div></section>
-          <section className="min-w-0 rounded-lg bg-stone-50 p-4"><h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Fechas y responsable</h3><p className="mb-1 text-sm">Entrega acordada: {displayDate(order.fechaEntrega, true)}</p>{order.fechaEntregaReal && <p className="mb-1 text-sm">Entregado: {displayDate(order.fechaEntregaReal)}</p>}<p className="m-0 text-sm">Registró: {order.vendedor}</p></section>
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className={pedidoBadge(order.estado)}>{pedidoStatusLabels[order.estado] ?? order.estado}</span>
+          <span className="truncate text-[13px] font-semibold text-ink">{order.tipoMueble}</span>
         </div>
-      </article>
+        <strong className="text-xl font-semibold tabular-nums text-ink">S/ {order.precioAcordado}</strong>
+      </div>
 
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <InfoCard title="Cliente" iconPath="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z">
+          <p className="m-0 mb-2 break-words text-sm font-semibold text-ink">{order.cliente.nombreRazonSocial}</p>
+          <dl className="m-0 grid gap-1.5 text-[13px]">
+            <InfoRow label={clientDocumentLabel(order.cliente.tipoDocumento)}>{order.cliente.numeroDocumento}</InfoRow>
+            <InfoRow label="Teléfono">{order.cliente.telefono}</InfoRow>
+          </dl>
+        </InfoCard>
+
+        <InfoCard title="Proveedor de elaboración" iconPath="M3 21V10l6 4v-4l6 4V5h6v16H3Z">
+          {order.proveedor ? (
+            <>
+              <p className="m-0 mb-2 break-words text-sm font-semibold text-ink">{order.proveedor.nombreRazonSocial}</p>
+              <dl className="m-0 grid gap-1.5 text-[13px]">
+                <InfoRow label="Teléfono">{order.proveedor.telefono}</InfoRow>
+                {order.proveedor.personaContacto && <InfoRow label="Contacto">{order.proveedor.personaContacto}</InfoRow>}
+              </dl>
+            </>
+          ) : (
+            <p className="m-0 rounded-md border border-dashed border-mahogany/30 bg-mahogany/5 p-3 text-center text-xs text-mahogany">Aún no se ha designado un proveedor.</p>
+          )}
+        </InfoCard>
+
+        <InfoCard title="Pagos" iconPath="M3 6h18v12H3V6Zm0 4h18M7 15h4">
+          <dl className="m-0 grid gap-1.5 text-[13px]">
+            <InfoRow label="Precio total">S/ {order.precioAcordado}</InfoRow>
+            <InfoRow label="Adelanto (50 %)">S/ {order.anticipo}</InfoRow>
+            <div className="flex items-center justify-between gap-2 rounded-md bg-sage px-2.5 py-1.5 text-white">
+              <dt className="text-xs font-semibold">Saldo pendiente</dt>
+              <dd className="m-0 text-sm font-bold tabular-nums">S/ {order.saldoPendiente}</dd>
+            </div>
+          </dl>
+        </InfoCard>
+
+        <InfoCard title="Fechas y responsable" iconPath="M4 5h16v16H4V5Zm0 5h16M8 3v4m8-4v4">
+          <dl className="m-0 grid gap-1.5 text-[13px]">
+            <InfoRow label="Entrega acordada">{displayDate(order.fechaEntrega, true)}</InfoRow>
+            {order.fechaEntregaReal && <InfoRow label="Entregado">{displayDate(order.fechaEntregaReal)}</InfoRow>}
+            <InfoRow label="Registró">{order.vendedor}</InfoRow>
+          </dl>
+        </InfoCard>
+      </div>
+
+      <section className="rounded-lg border border-line bg-white">
+        <h3 className="m-0 border-b border-line px-3 py-2 text-[13px] font-semibold text-ink">Muebles del pedido <span className="font-normal text-muted">· {order.muebles.length}</span></h3>
+        <ul className="m-0 grid list-none divide-y divide-line p-0">
+          {order.muebles.map((item, index) => (
+            <li className="grid min-w-0 gap-3 p-3 sm:grid-cols-[96px_minmax(0,1fr)]" key={item.id}>
+              <div className="grid h-24 place-items-center overflow-hidden rounded-md border border-line bg-[#f8f9fa]">{item.imagenReferenciaUrl ? <img className="size-full object-contain" src={item.imagenReferenciaUrl} alt={`Referencia de ${item.nombre}`} /> : <span className="px-2 text-center text-[11px] text-muted">Sin referencia</span>}</div>
+              <div className="grid min-w-0 content-start gap-1">
+                <div className="flex flex-wrap items-start justify-between gap-2"><h4 className="m-0 text-[13px] font-semibold text-ink">{index + 1}. {item.nombre}</h4><strong className="text-[13px] font-semibold tabular-nums text-sage">S/ {item.precioAcordado}</strong></div>
+                <p className="m-0 whitespace-pre-wrap break-words text-xs leading-5 text-ink/70">{item.especificaciones}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="grid gap-2 md:grid-cols-2">
       <PedidoDetailActions pedidoId={order.id} estado={order.estado} ventaId={order.ventaId} proveedorId={order.proveedorId} proveedores={proveedores} />
 
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-ivory p-4">
-        <div><h2 className="m-0 text-base font-semibold text-ink">Recibo del adelanto</h2><p className="mb-0 mt-1 text-sm text-muted">Anticipo recibido al registrar el pedido.</p></div><Link className="rounded-lg border border-sage/30 px-3 py-2 text-sm font-semibold text-sage hover:bg-sage/5" href={`/pedidos/${order.id}/adelanto`}>Ver, imprimir o descargar recibo</Link>
+      <section className="flex flex-col items-start justify-between gap-2 rounded-lg border border-line bg-white p-3">
+        <div>
+          <h2 className="m-0 text-[13px] font-semibold text-ink">Recibo del adelanto</h2>
+          <p className="m-0 mt-1 text-xs text-muted">Anticipo recibido al registrar el pedido.</p>
+        </div>
+        <Link className="inline-flex min-h-10 items-center rounded-md border border-line bg-white px-4 text-[13px] font-semibold text-sage no-underline transition-colors hover:bg-[#f3f4f6]" href={`/pedidos/${order.id}/adelanto`}>Ver, imprimir o descargar</Link>
       </section>
+    </div>
     </div>
   );
 }
@@ -66,9 +143,9 @@ function PedidoDetails({ order, proveedores }: { order: PedidoViewData; proveedo
 export function PedidoViewDialog({ order, proveedores, open, onClose }: { order: PedidoViewData; proveedores: PedidoSupplier[]; open: boolean; onClose: () => void }) {
   return (
     <ActionDialog
-      eyebrow="Seguimiento de pedido"
+      eyebrow=""
       title={order.codigo}
-      description="Consulta los datos, pagos, proveedor y avance de elaboración."
+      description="Seguimiento de pedido"
       size="wide"
       open={open}
       onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}
