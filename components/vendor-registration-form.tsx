@@ -3,14 +3,18 @@
 import { useActionState, useEffect } from "react";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Lock, Mail, User } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { createVendorAction } from "@/app/usuarios/actions";
 import type { CreateVendorState } from "@/app/usuarios/actions";
 import { ToastMessage } from "@/components/toast-provider";
 import { usePreserveFormOnError } from "@/components/use-preserve-form-on-error";
 
 const initialState: CreateVendorState = { status: "idle", message: "" };
-const field = "grid min-w-0 content-start gap-2 text-sm font-semibold text-stone-700";
-const control = "h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-normal text-ink outline-none focus:border-sage focus:ring-2 focus:ring-sage/20";
+const field = "grid min-w-0 content-start gap-1 text-[13px] font-semibold text-ink/80";
+const icon = "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
+const pad = { paddingLeft: "2.25rem" };
+const errorText = "text-xs font-medium text-mahogany";
 
 export function VendorRegistrationForm({ onSuccess, onCancel }: { onSuccess?: (message: string) => void; onCancel?: () => void } = {}) {
   const [state, formAction, pending] = useActionState(createVendorAction, initialState);
@@ -56,64 +60,47 @@ export function VendorRegistrationForm({ onSuccess, onCancel }: { onSuccess?: (m
   }
 
   return (
-    <section className={`overflow-hidden rounded-2xl border border-stone-200 bg-ivory shadow-sm ${onSuccess ? "border-0 shadow-none" : ""}`}>
-      {!onSuccess && (
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 px-5 py-4 sm:px-6">
-          <div>
-            <h2 className="m-0 text-lg font-semibold text-ink" id="vendor-form-title">Registrar vendedor</h2>
-            <p className="mb-0 mt-1 text-sm text-muted">Completa los datos para crear su acceso al sistema.</p>
-          </div>
-          <span className="rounded-full bg-sage/10 px-3 py-1.5 text-[10px] font-bold tracking-wider text-sage">ROL: VENDEDOR</span>
+    <form action={formAction} className={`grid gap-2 ${onSuccess ? "p-1" : "rounded-card border border-line bg-white p-4"}`} ref={formRef} onSubmit={(event) => { preserveBeforeSubmit(event); validateRequiredFields(event); }}>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className={field}>
+          <label htmlFor="nombres">Nombres</label>
+          <div className="relative"><User className={icon} aria-hidden="true" /><Input style={pad} id="nombres" name="nombres" placeholder="Ej. María Elena" autoComplete="given-name" minLength={2} maxLength={80} required aria-invalid={!!fieldErrors.nombres} onChange={() => clearFieldError("nombres")} /></div>
+          {fieldErrors.nombres && <small className={errorText}>{fieldErrors.nombres}</small>}
         </div>
-      )}
-
-      <form action={formAction} className={onSuccess ? "p-1" : "p-5 sm:p-6"} ref={formRef} onSubmit={(event) => { preserveBeforeSubmit(event); validateRequiredFields(event); }}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className={field}>
-            <label htmlFor="nombres">Nombres</label>
-            <input className={control} id="nombres" name="nombres" type="text" autoComplete="given-name" minLength={2} maxLength={80} required aria-invalid={!!fieldErrors.nombres} aria-describedby={fieldErrors.nombres ? "nombres-error" : undefined} onChange={() => clearFieldError("nombres")} />
-            {fieldErrors.nombres && <small id="nombres-error" className="text-xs font-medium text-red-700">{fieldErrors.nombres}</small>}
-          </div>
-          <div className={field}>
-            <label htmlFor="apellidos">Apellidos</label>
-            <input className={control} id="apellidos" name="apellidos" type="text" autoComplete="family-name" minLength={2} maxLength={80} required aria-invalid={!!fieldErrors.apellidos} aria-describedby={fieldErrors.apellidos ? "apellidos-error" : undefined} onChange={() => clearFieldError("apellidos")} />
-            {fieldErrors.apellidos && <small id="apellidos-error" className="text-xs font-medium text-red-700">{fieldErrors.apellidos}</small>}
-          </div>
-          <div className={`${field} sm:col-span-2`}>
-            <label htmlFor="correo">Correo electrónico <span className="font-normal text-muted">(usuario para iniciar sesión)</span></label>
-            <input className={control} id="correo" name="correo" type="email" autoComplete="email" maxLength={254} required aria-invalid={!!fieldErrors.correo} aria-describedby={fieldErrors.correo ? "correo-error" : undefined} onChange={() => clearFieldError("correo")} />
-            {fieldErrors.correo && <small id="correo-error" className="text-xs font-medium text-red-700">{fieldErrors.correo}</small>}
-          </div>
-          <div className={field}>
-            <label htmlFor="password">Contraseña</label>
-            <input className={`${control} ${passwordsMatch ? "border-emerald-500 bg-emerald-50" : passwordsMismatch ? "border-red-400 bg-red-50" : ""}`} id="password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} required aria-invalid={!!fieldErrors.password} aria-describedby={fieldErrors.password ? "password-error" : "password-help"} onChange={(event) => { setPassword(event.target.value); clearFieldError("password"); }} />
-            <small id="password-help" className="text-xs font-normal text-muted">Mínimo 8 caracteres.</small>
-            {fieldErrors.password && <small id="password-error" className="text-xs font-medium text-red-700">{fieldErrors.password}</small>}
-          </div>
-          <div className={field}>
-            <label htmlFor="confirmPassword">Confirmar contraseña</label>
-            <input className={`${control} ${passwordsMatch ? "border-emerald-500 bg-emerald-50" : passwordsMismatch ? "border-red-400 bg-red-50" : ""}`} id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={72} required aria-invalid={!!fieldErrors.confirmPassword || passwordsMismatch} aria-describedby={fieldErrors.confirmPassword ? "confirm-password-error" : passwordsMatch ? "password-match-message" : passwordsMismatch ? "password-mismatch-message" : undefined} onChange={(event) => { setConfirmPassword(event.target.value); clearFieldError("confirmPassword"); }} />
-            {fieldErrors.confirmPassword && <small id="confirm-password-error" className="text-xs font-medium text-red-700">{fieldErrors.confirmPassword}</small>}
-            {passwordsMatch && <small id="password-match-message" className="text-xs font-bold text-emerald-700" role="status">Las contraseñas coinciden.</small>}
-            {passwordsMismatch && <small id="password-mismatch-message" className="text-xs font-medium text-red-700" role="status">Las contraseñas no coinciden.</small>}
-          </div>
+        <div className={field}>
+          <label htmlFor="apellidos">Apellidos</label>
+          <div className="relative"><User className={icon} aria-hidden="true" /><Input style={pad} id="apellidos" name="apellidos" placeholder="Ej. Quispe Rojas" autoComplete="family-name" minLength={2} maxLength={80} required aria-invalid={!!fieldErrors.apellidos} onChange={() => clearFieldError("apellidos")} /></div>
+          {fieldErrors.apellidos && <small className={errorText}>{fieldErrors.apellidos}</small>}
         </div>
-
-        {(!onSuccess || state.status === "error") && <ToastMessage state={state} />}
-        {!onSuccess && state.status === "success" && (
-          <Link className="mt-3 inline-block text-sm font-semibold text-sage underline" href="/usuarios">Volver a la lista de usuarios</Link>
-        )}
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
-          <p className="m-0 text-xs text-muted">El rol queda asignado como Vendedor automáticamente.</p>
-          <div className="flex flex-wrap justify-end gap-2">
-            {onCancel && <button className="min-h-11 rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold text-ink transition hover:bg-fresno focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={onCancel}>Cancelar</button>}
-            <button className="min-h-11 rounded-lg bg-sage px-5 text-sm font-semibold text-white transition hover:bg-walnut disabled:cursor-wait disabled:opacity-60" type="submit" disabled={pending}>
-              {pending ? "Registrando…" : "Registrar vendedor"}
-            </button>
-          </div>
+        <div className={`${field} sm:col-span-2`}>
+          <label htmlFor="correo">Correo (usuario de acceso)</label>
+          <div className="relative"><Mail className={icon} aria-hidden="true" /><Input style={pad} id="correo" name="correo" type="email" placeholder="nombre@dominio.com" autoComplete="email" maxLength={254} required aria-invalid={!!fieldErrors.correo} onChange={() => clearFieldError("correo")} /></div>
+          {fieldErrors.correo && <small className={errorText}>{fieldErrors.correo}</small>}
         </div>
-      </form>
-    </section>
+        <div className={field}>
+          <label htmlFor="password">Contraseña</label>
+          <div className="relative"><Lock className={icon} aria-hidden="true" /><Input style={pad} id="password" name="password" type="password" placeholder="Mínimo 8 caracteres" autoComplete="new-password" minLength={8} maxLength={72} required data-valid={passwordsMatch} aria-invalid={!!fieldErrors.password} onChange={(event) => { setPassword(event.target.value); clearFieldError("password"); }} /></div>
+          {fieldErrors.password && <small className={errorText}>{fieldErrors.password}</small>}
+        </div>
+        <div className={field}>
+          <label htmlFor="confirmPassword">Confirmar contraseña</label>
+          <div className="relative"><Lock className={icon} aria-hidden="true" /><Input style={pad} id="confirmPassword" name="confirmPassword" type="password" placeholder="Repite la contraseña" autoComplete="new-password" minLength={8} maxLength={72} required data-valid={passwordsMatch} aria-invalid={!!fieldErrors.confirmPassword || passwordsMismatch} onChange={(event) => { setConfirmPassword(event.target.value); clearFieldError("confirmPassword"); }} /></div>
+          {fieldErrors.confirmPassword && <small className={errorText}>{fieldErrors.confirmPassword}</small>}
+          {passwordsMatch && <small className="text-xs font-semibold text-[#4f5c24]" role="status">Las contraseñas coinciden.</small>}
+          {passwordsMismatch && <small className={errorText} role="status">Las contraseñas no coinciden.</small>}
+        </div>
+      </div>
+
+      {(!onSuccess || state.status === "error") && <ToastMessage state={state} />}
+      {!onSuccess && state.status === "success" && <Link className="text-sm font-semibold text-sage underline" href="/usuarios">Volver a la lista de usuarios</Link>}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span className="rounded-full bg-[#e6eef2] px-2.5 py-1 text-xs font-semibold text-sage">Rol: Vendedor</span>
+        <div className="flex gap-2">
+          {onCancel && <button className="min-h-10 rounded-lg border border-[#d5dae0] bg-white px-4 text-[13px] font-semibold text-ink hover:bg-[#f3f4f6]" type="button" onClick={onCancel}>Cancelar</button>}
+          <button className="min-h-10 rounded-lg border-0 bg-sage px-4 text-[13px] font-semibold text-white hover:bg-sage-dark disabled:opacity-60" type="submit" disabled={pending}>{pending ? "Registrando…" : "Registrar vendedor"}</button>
+        </div>
+      </div>
+    </form>
   );
 }

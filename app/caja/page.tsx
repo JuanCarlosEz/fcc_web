@@ -1,9 +1,11 @@
+import Link from "next/link";
+import { CajaFilters } from "@/components/caja-filters";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ModulePage } from "@/components/module-page";
 import { displayDate, getCajaRange, limaToday, localDayStart, money, type CajaPeriod } from "@/lib/caja-period";
 import { prisma } from "@/lib/prisma";
-import { WalletCards, ArrowDownLeft, ArrowUpRight, Scale, CalendarDays } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Scale, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 
 export const instant = false;
 
@@ -60,29 +62,70 @@ export default async function CajaPage({ searchParams }: { searchParams: Search 
   const expenseTotal = movements.reduce((sum, item) => sum + item.expense, 0);
   const balance = incomeTotal - expenseTotal;
   const periodLabels: Record<CajaPeriod, string> = { dia: "diario", semana: "semanal", mes: "mensual", rango: "del período" };
+  const buscar = one(query.buscar);
+  const term = buscar.trim().toLocaleLowerCase("es");
+  const filtered = movements.filter((item) => `${item.kind} ${item.reference} ${item.detail}`.toLocaleLowerCase("es").includes(term));
+  const pages = Math.max(1, Math.ceil(filtered.length / 10));
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(one(query.pagina, "1"))) || 1));
+  const visible = filtered.slice((page - 1) * 10, page * 10);
+  const pageUrl = (target: number) => `/caja?${new URLSearchParams({ buscar, periodo: period, dia, desde, hasta, pagina: String(target) })}`;
+  const th = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted";
+  const pageButton = "grid size-8 place-items-center rounded-lg border border-[#d5dae0] bg-white text-ink no-underline hover:bg-[#f3f4f6]";
 
   return (
-    <ModulePage title="Caja" activeHref="/caja" hidePageHeading>
-      <div className="grid min-w-0 gap-5">
-        <header className="flex items-start gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage/10 text-sage"><WalletCards className="size-5" aria-hidden="true" /></span><div><p className="m-0 text-[11px] font-bold uppercase tracking-[.16em] text-muted">Administración financiera</p><h1 className="mb-1 mt-1 text-2xl font-semibold tracking-tight text-ink">Caja</h1><p className="m-0 text-sm text-muted">Consulta ingresos, egresos y saldo del período.</p></div></header>
-        <section className="grid gap-4 rounded-[14px] border border-line bg-ivory p-4 shadow-[0_1px_2px_rgba(43,31,22,.04),0_6px_20px_rgba(43,31,22,.05)] sm:p-5">
-          <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-base font-semibold text-ink">Resumen {periodLabels[cashPeriod]} de caja</h2><p className="mb-0 mt-1 inline-flex items-center gap-1.5 text-sm text-muted"><CalendarDays className="size-4" aria-hidden="true" />{displayDate(start)}{range.endInclusive !== range.start ? ` – ${displayDate(localDayStart(range.endInclusive))}` : ""}</p></div></header>
-          <form className="grid grid-cols-1 items-end gap-3 rounded-xl border border-line bg-white p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-5" method="get" action="/caja">
-            <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink">Período de caja<select className="h-10 min-w-0 rounded-lg border border-line bg-[#fbfcfb] px-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15" name="periodo" defaultValue={period}><option value="dia">Diario</option><option value="semana">Semanal</option><option value="mes">Mensual</option><option value="rango">Rango de fechas</option></select></label>
-            <label className="grid gap-1.5 text-xs font-semibold text-ink">Fecha de referencia<input className="h-10 rounded-lg border border-line bg-[#fbfcfb] px-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15" type="date" name="dia" defaultValue={dia} /></label>
-            <label className="grid gap-1.5 text-xs font-semibold text-ink">Desde<input className="h-10 rounded-lg border border-line bg-[#fbfcfb] px-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15" type="date" name="desde" defaultValue={desde} /></label>
-            <label className="grid gap-1.5 text-xs font-semibold text-ink">Hasta<input className="h-10 rounded-lg border border-line bg-[#fbfcfb] px-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15" type="date" name="hasta" defaultValue={hasta} /></label>
-            <button className="min-h-10 rounded-lg bg-sage px-4 text-sm font-semibold text-white transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2" type="submit">Consultar</button>
-          </form>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <article className="flex items-center gap-3 rounded-xl border border-line bg-white p-4"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><ArrowDownLeft className="size-5" aria-hidden="true" /></span><div className="grid gap-0.5"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Ingresos</span><strong className="text-xl font-semibold text-ink">{money(incomeTotal)}</strong><small className="text-xs text-muted">Ventas, adelantos y saldos</small></div></article>
-            <article className="flex items-center gap-3 rounded-xl border border-line bg-white p-4"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-700"><ArrowUpRight className="size-5" aria-hidden="true" /></span><div className="grid gap-0.5"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Egresos</span><strong className="text-xl font-semibold text-ink">{money(expenseTotal)}</strong><small className="text-xs text-muted">Pagos a proveedores</small></div></article>
-            <article className="flex items-center gap-3 rounded-xl border border-line bg-white p-4"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sage/10 text-sage"><Scale className="size-5" aria-hidden="true" /></span><div className="grid gap-0.5"><span className="text-[10px] font-bold uppercase tracking-wider text-muted">Saldo del período</span><strong className={`text-xl font-semibold ${balance < 0 ? "text-rose-700" : "text-ink"}`}>{money(balance)}</strong><small className="text-xs text-muted">Ingresos menos egresos</small></div></article>
-          </div>
-          <div className="overflow-x-auto rounded-xl border border-line bg-white"><table className="w-full min-w-[760px] border-collapse text-left text-sm"><thead><tr className="border-b border-line bg-[#f8f9f7] text-[10px] uppercase tracking-[.12em] text-muted"><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Movimiento</th><th className="px-4 py-3">Referencia</th><th className="px-4 py-3">Detalle</th><th className="px-4 py-3">Ingreso</th><th className="px-4 py-3">Egreso</th></tr></thead><tbody>
-            {movements.length === 0 ? <tr><td className="p-8 text-center text-sm text-muted" colSpan={6}>No hay movimientos en este período.</td></tr> : movements.map((item, index) => <tr className="border-b border-line/70 last:border-0 hover:bg-sage/[.035]" key={`${item.kind}-${item.reference}-${index}`}><td className="px-4 py-3 text-xs" data-label="Fecha">{displayDate(item.date)}</td><td className="px-4 py-3" data-label="Movimiento"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${item.expense ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>{item.kind}</span></td><td className="px-4 py-3 font-mono text-xs" data-label="Referencia">{item.reference}</td><td className="px-4 py-3" data-label="Detalle">{item.detail}</td><td className="whitespace-nowrap px-4 py-3 font-semibold text-emerald-700" data-label="Ingreso">{item.income ? money(item.income) : "—"}</td><td className="whitespace-nowrap px-4 py-3 font-semibold text-rose-700" data-label="Egreso">{item.expense ? money(item.expense) : "—"}</td></tr>)}
-          </tbody><tfoot><tr className="border-t border-line bg-[#f8f9f7] font-semibold"><th className="px-4 py-3 text-left" colSpan={4}>Totales</th><th className="px-4 py-3 text-emerald-700">{money(incomeTotal)}</th><th className="px-4 py-3 text-rose-700">{money(expenseTotal)}</th></tr></tfoot></table></div>
+    <ModulePage
+      title="Caja"
+      activeHref="/caja"
+      toolbar={<span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted"><CalendarDays className="size-4 text-sage" aria-hidden="true" />Resumen {periodLabels[cashPeriod]} · {displayDate(start)}{range.endInclusive !== range.start ? ` – ${displayDate(localDayStart(range.endInclusive))}` : ""}</span>}
+    >
+      <div className="grid min-w-0 gap-2">
+        <section className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Resumen de caja">
+          {[
+            { label: "Ingresos", value: incomeTotal, detail: "Ventas, adelantos y saldos", Icon: ArrowDownLeft, tone: "bg-[#e8eed6] text-[#4f5c24]" },
+            { label: "Egresos", value: expenseTotal, detail: "Pagos a proveedores", Icon: ArrowUpRight, tone: "bg-[#f8e8e2] text-mahogany" },
+            { label: "Saldo", value: balance, detail: "Ingresos menos egresos", Icon: Scale, tone: "bg-[#f6ead3] text-[#85591c]" },
+          ].map(({ label, value, detail, Icon, tone }) => (
+            <article className="flex min-w-0 items-center gap-2.5 rounded-lg border border-line bg-white px-3 py-2" key={label} title={detail}>
+              <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`} aria-hidden="true"><Icon className="size-4" strokeWidth={1.8} /></span>
+              <p className="m-0 truncate text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{label}</p>
+              <strong className="ml-auto text-lg font-semibold tabular-nums text-ink">{money(value)}</strong>
+            </article>
+          ))}
         </section>
+
+        <CajaFilters filters={{ buscar, periodo: period, dia, desde, hasta }} />
+
+        {!filtered.length ? (
+          <div className="rounded-card border border-dashed border-line bg-white px-5 py-8 text-center text-sm font-semibold text-ink">{term ? "No hay movimientos que coincidan" : "No hay movimientos en este período"}</div>
+        ) : (
+          <div className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] border-collapse text-left">
+                <thead><tr className="border-b border-line bg-[#f8f9fa]"><th className={th}>Fecha</th><th className={th}>Movimiento</th><th className={th}>Referencia</th><th className={th}>Detalle</th><th className={`${th} text-right`}>Ingreso</th><th className={`${th} text-right`}>Egreso</th></tr></thead>
+                <tbody>
+                  {visible.map((item, index) => (
+                    <tr className="border-b border-line/70 text-[13px] text-ink/80 last:border-0 hover:bg-[#f8f9fa]" key={`${item.kind}-${item.reference}-${(page - 1) * 10 + index}`}>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-xs tabular-nums">{displayDate(item.date)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.expense ? "bg-[#f8e8e2] text-mahogany" : "bg-[#e8eed6] text-[#4f5c24]"}`}>{item.kind}</span></td>
+                      <td className="px-4 py-2.5 text-xs text-muted">{item.reference}</td>
+                      <td className="px-4 py-2.5">{item.detail}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right text-xs font-semibold tabular-nums text-[#4f5c24]">{item.income ? money(item.income) : "—"}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right text-xs font-semibold tabular-nums text-mahogany">{item.expense ? money(item.expense) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <nav className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-xs tabular-nums text-muted" aria-label="Paginación">
+              <span>{(page - 1) * 10 + 1}–{Math.min(page * 10, filtered.length)} de {filtered.length}</span>
+              <div className="flex items-center gap-2">
+                {page > 1 && <Link className={pageButton} href={pageUrl(page - 1)} aria-label="Página anterior"><ChevronLeft className="size-4" aria-hidden="true" /></Link>}
+                <span>{page} / {pages}</span>
+                {page < pages && <Link className={pageButton} href={pageUrl(page + 1)} aria-label="Página siguiente"><ChevronRight className="size-4" aria-hidden="true" /></Link>}
+              </div>
+            </nav>
+          </div>
+        )}
       </div>
     </ModulePage>
   );

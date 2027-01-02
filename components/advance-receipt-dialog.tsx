@@ -1,12 +1,13 @@
 "use client";
 
 import { ActionDialog } from "@/components/action-dialog";
+import { clientDocumentLabel } from "@/lib/client-document";
 import { buildAdvanceReceiptHtml, type AdvanceReceiptData } from "@/lib/pedido-receipt";
 import { firstNameOnly } from "@/lib/person-name";
 
 const button = "inline-flex min-h-10 items-center justify-center rounded-lg px-4 text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2";
 
-export function AdvanceReceiptDialog({ order }: { order: AdvanceReceiptData }) {
+export function AdvanceReceiptDialog({ order, open, onOpenChange, triggerLabel = "Ver recibo de adelanto", triggerClass = `${button} border border-line bg-white text-sage hover:bg-[#f3f4f6]` }: { order: AdvanceReceiptData; open?: boolean; onOpenChange?: (open: boolean) => void; triggerLabel?: string; triggerClass?: string }) {
   function download() {
     const file = new Blob([buildAdvanceReceiptHtml(order)], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(file);
@@ -15,6 +16,19 @@ export function AdvanceReceiptDialog({ order }: { order: AdvanceReceiptData }) {
     link.download = `${order.codigo}-recibo-adelanto.html`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function printReceipt() {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    frame.onload = () => {
+      const view = frame.contentWindow;
+      if (!view) return;
+      view.onafterprint = () => frame.remove();
+      view.focus();
+      view.print();
+    };
+    frame.srcdoc = buildAdvanceReceiptHtml(order);
+    document.body.appendChild(frame);
   }
 
   const created = new Intl.DateTimeFormat("es-PE", { dateStyle: "long", timeStyle: "short", timeZone: "America/Lima" }).format(new Date(order.creadoEn));
@@ -25,10 +39,12 @@ export function AdvanceReceiptDialog({ order }: { order: AdvanceReceiptData }) {
     <ActionDialog
       eyebrow="Pedido"
       title="Recibo de adelanto"
-      description={`${order.codigo}-ANT · Anticipo recibido al registrar el pedido`}
+      description={`${order.codigo}-ANT`}
       size="receipt"
-      trigger="Ver recibo de adelanto"
-      triggerClass={`${button} border border-line bg-white text-sage hover:bg-[#f3f4f6]`}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={open === undefined ? triggerLabel : undefined}
+      triggerClass={triggerClass}
     >
       {({ close }) => (
         <div className="grid gap-4">
@@ -41,7 +57,7 @@ export function AdvanceReceiptDialog({ order }: { order: AdvanceReceiptData }) {
               <h3 className="mb-2 text-sm font-semibold">Cliente y pedido</h3>
               <div className="grid gap-2 text-sm sm:grid-cols-2">
                 <p className="m-0"><strong>{order.cliente.nombreRazonSocial}</strong></p>
-                <p className="m-0">{order.cliente.tipoDocumento}: {order.cliente.numeroDocumento}</p>
+                <p className="m-0">{clientDocumentLabel(order.cliente.tipoDocumento)}: {order.cliente.numeroDocumento}</p>
                 <p className="m-0">Teléfono: {order.cliente.telefono}</p>
                 <p className="m-0">Atendió: {firstNameOnly(order.vendedor)}</p>
                 <p className="m-0 sm:col-span-2">Entrega acordada: {delivery}</p>
@@ -58,6 +74,7 @@ export function AdvanceReceiptDialog({ order }: { order: AdvanceReceiptData }) {
           </article>
           <footer className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
             <button className={`${button} border border-line bg-white text-ink hover:bg-[#f3f4f6]`} type="button" onClick={close}>Cancelar</button>
+            <button className={`${button} border border-line bg-white text-sage hover:bg-[#f3f4f6]`} type="button" onClick={printReceipt}>Imprimir</button>
             <button className={`${button} bg-sage text-white hover:bg-sage-dark`} type="button" onClick={download}>Descargar recibo de adelanto</button>
           </footer>
         </div>

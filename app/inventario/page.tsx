@@ -35,26 +35,38 @@ async function InventarioPageContent() {
   const colorVariants = products.reduce((sum, product) => sum + product.colores.length, 0);
 
   return (
-    <ModulePage title="Inventario" activeHref="/inventario" hidePageHeading>
-      <div className="grid min-w-0 gap-4">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0"><p className="mb-1 text-[10px] font-bold uppercase tracking-[.14em] text-sage">Almacén</p><h1 className="m-0 text-xl font-semibold tracking-tight text-ink sm:text-2xl">Inventario y existencias</h1><p className="mb-0 mt-1 text-sm text-muted">Consulta el stock por producto y color, y revisa las alertas de reposición.</p></div>
-          {isAdmin && <div className="flex flex-wrap gap-2">
-            <RestockDialog products={products} suppliers={suppliers} today={limaToday()} triggerClass="inline-flex min-h-10 items-center justify-center gap-2 rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2" triggerContent={<><Boxes className="size-4" strokeWidth={1.8} aria-hidden="true" /> Registrar reposición</>} />
-            <InventoryMovementsDialog movements={movements.map((movement) => ({ ...movement, fecha: movement.fecha.toISOString() }))} />
-          </div>}
-        </header>
-
-        <section className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen del inventario">
+    <ModulePage
+      title="Inventario"
+      activeHref="/inventario"
+      toolbar={isAdmin ? <div className="flex flex-wrap items-center gap-2">
+        <InventoryMovementsDialog movements={movements.map((movement) => ({ ...movement, fecha: movement.fecha.toISOString() }))} />
+        <RestockDialog products={products} suppliers={suppliers} today={limaToday()} triggerClass="inline-flex min-h-10 items-center justify-center gap-2 rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2" triggerContent={<><Boxes className="size-4" strokeWidth={1.8} aria-hidden="true" /> Registrar reposición</>} />
+      </div> : undefined}
+    >
+      <div className="grid min-w-0 gap-2">
+        <section className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Resumen del inventario">
           {[
-            { label: "Productos", value: products.length, detail: "registrados en catálogo", Icon: Boxes, tone: "bg-[#e6eef2] text-sage" },
-            { label: "Unidades disponibles", value: totalStock, detail: "stock total actual", Icon: PackageCheck, tone: "bg-[#e8eed6] text-[#4f5c24]" },
-            { label: "Stock bajo", value: alerts.length, detail: "productos por reponer", Icon: TriangleAlert, tone: alerts.length ? "bg-[#f8e8e2] text-mahogany" : "bg-[#f3f4f6] text-muted" },
-            { label: "Variantes de color", value: colorVariants, detail: "colores registrados", Icon: Layers3, tone: "bg-[#f6ead3] text-[#85591c]" },
-          ].map(({ label, value, detail, Icon, tone }) => <article className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,.04)]" key={label}><span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tone}`} aria-hidden="true"><Icon className="size-5" strokeWidth={1.8} /></span><div className="min-w-0"><p className="m-0 text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{label}</p><strong className="block text-lg font-semibold leading-6 tabular-nums text-ink">{value}</strong><small className="text-xs text-muted">{detail}</small></div></article>)}
+            { label: "Productos", value: products.length, detail: "Registrados en catálogo", Icon: Boxes, tone: "bg-[#e6eef2] text-sage" },
+            { label: "Unidades", value: totalStock, detail: "Stock total actual", Icon: PackageCheck, tone: "bg-[#e8eed6] text-[#4f5c24]" },
+            { label: "Stock bajo", value: alerts.length, detail: "Productos por reponer", Icon: TriangleAlert, tone: alerts.length ? "bg-[#f8e8e2] text-mahogany" : "bg-[#f3f4f6] text-muted" },
+            { label: "Colores", value: colorVariants, detail: "Variantes registradas", Icon: Layers3, tone: "bg-[#f6ead3] text-[#85591c]" },
+          ].map(({ label, value, detail, Icon, tone }) => (
+            <article className="flex min-w-0 items-center gap-2.5 rounded-lg border border-line bg-white px-3 py-2" key={label} title={detail}>
+              <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`} aria-hidden="true"><Icon className="size-4" strokeWidth={1.8} /></span>
+              <p className="m-0 truncate text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{label}</p>
+              <strong className="ml-auto text-lg font-semibold tabular-nums text-ink">{value}</strong>
+            </article>
+          ))}
         </section>
 
-        {alerts.length > 0 && <section className="rounded-xl border border-[#eadcbf] bg-[#fbf3e4] p-3.5 text-[#77531a] sm:p-4" aria-label="Alertas de stock mínimo"><header className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f6e4b9] text-[#85591c]" aria-hidden="true"><TriangleAlert className="size-[18px]" strokeWidth={1.8} /></span><div className="min-w-0"><h2 className="m-0 text-sm font-semibold">Revisión de existencias</h2><p className="mb-0 mt-1 text-sm text-[#8a6422]">{alerts.length} producto(s) alcanzaron o están por debajo de su stock mínimo.</p></div></header><ul className="mb-0 mt-3 grid gap-2 sm:grid-cols-2">{alerts.map((item) => <li className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-[#eadcbf]/70 bg-white/65 px-3 py-2 text-xs" key={item.id}><strong className="truncate text-ink">{item.nombre}</strong><span className="shrink-0 tabular-nums text-[#8a6422]">{item.stock} / mín. {item.stockMinimo}</span></li>)}</ul></section>}
+        {alerts.length > 0 && (
+          <section className="flex max-h-20 flex-wrap items-center gap-1.5 overflow-y-auto rounded-lg border border-[#eadcbf] bg-[#fbf3e4] px-3 py-2 text-xs text-[#77531a]" aria-label="Alertas de stock mínimo">
+            <TriangleAlert className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <strong className="mr-1 font-semibold">Por reponer:</strong>
+            {alerts.map((item) => <span className="inline-flex items-center gap-1.5 rounded-md bg-white/70 px-2 py-1" key={item.id}><span className="font-semibold text-ink">{item.nombre}</span><span className="tabular-nums">{item.stock} / mín. {item.stockMinimo}</span></span>)}
+          </section>
+        )}
+
         <InventoryStockTable products={products} isAdmin={isAdmin} />
       </div>
     </ModulePage>

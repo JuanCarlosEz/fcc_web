@@ -8,7 +8,10 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useToast } from "@/components/toast-provider";
 import { SupplierForm, type ProductOption, type SupplierFormValues } from "@/components/supplier-form";
 import { SupplierExpenseDialog } from "@/components/supplier-expense-dialog";
-import { Search } from "lucide-react";
+import { ChevronDown, CircleDot, Package, Search, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { TablePagination } from "@/components/table-pagination";
 
 type SupplierRow = SupplierFormValues & {
   activo: boolean;
@@ -28,7 +31,21 @@ export function SuppliersTable({ suppliers, products, today, payments }: { suppl
   const [nameFilter, setNameFilter] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const filteredSuppliers = suppliers.filter((supplier) => supplier.nombreRazonSocial.toLocaleLowerCase("es").includes(nameFilter.trim().toLocaleLowerCase("es")));
+  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [productFilter, setProductFilter] = useState("");
+  const query = nameFilter.trim().toLocaleLowerCase("es");
+  const filteredSuppliers = suppliers.filter((supplier) =>
+    [supplier.nombreRazonSocial, supplier.personaContacto, supplier.telefono, supplier.correo].some((value) => value?.toLocaleLowerCase("es").includes(query)) &&
+        (!statusFilter || (statusFilter === "con") === payments.some((payment) => payment.proveedor === supplier.nombreRazonSocial)) &&
+    (!productFilter || supplier.productos.some((product) => product.id === productFilter)));
+  const hasFilters = Boolean(query || statusFilter || productFilter);
+  const iconLeft = "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
+  const iconRight = "pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
+  const iconPad = { paddingLeft: "2.25rem", paddingRight: "2.25rem" };
+  const current = Math.min(page, Math.max(1, Math.ceil(filteredSuppliers.length / 10)));
+  const visible = filteredSuppliers.slice((current - 1) * 10, current * 10);
+  const th = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted";
 
   function deleteSupplier() {
     if (!supplierToDelete) return;
@@ -46,26 +63,72 @@ export function SuppliersTable({ suppliers, products, today, payments }: { suppl
   }
 
   return (
-    <div className="grid min-w-0 gap-4 p-4 sm:p-5">
-      <div className="grid gap-3 rounded-xl border border-line bg-white p-3 sm:grid-cols-[minmax(240px,1fr)_auto] sm:items-end sm:p-4">
-        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink">Buscar proveedor<span className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" /><input className="h-10 w-full min-w-0 rounded-lg border border-line bg-[#fbfcfb] pl-9 pr-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15" type="search" value={nameFilter} onChange={(event) => setNameFilter(event.target.value)} placeholder="Nombre o razón social" /></span></label>
-        <p className="m-0 pb-2 text-xs text-muted" aria-live="polite">{filteredSuppliers.length} de {suppliers.length} proveedores</p>
+    <div className="grid min-w-0 gap-2">
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center" role="search" aria-label="Filtrar proveedores">
+        <div className="relative min-w-0 flex-1">
+          <label className="sr-only" htmlFor="proveedores-buscar">Buscar proveedor</label>
+          <Search className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Input id="proveedores-buscar" style={{ paddingLeft: "2.25rem" }} type="search" value={nameFilter} onChange={(event) => { setNameFilter(event.target.value); setPage(1); }} placeholder="Buscar por nombre, contacto, teléfono o correo…" />
+        </div>
+        <div className="relative lg:w-48">
+          <label className="sr-only" htmlFor="proveedores-estado">Estado</label>
+          <CircleDot className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Select id="proveedores-estado" style={iconPad} value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}>
+            <option value="">Con y sin pagos</option>
+            <option value="con">Con pagos</option>
+            <option value="sin">Sin pagos</option>
+          </Select>
+          <ChevronDown className={iconRight} strokeWidth={1.75} aria-hidden="true" />
+        </div>
+        <div className="relative lg:w-56">
+          <label className="sr-only" htmlFor="proveedores-producto">Producto que suministra</label>
+          <Package className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Select id="proveedores-producto" style={iconPad} value={productFilter} onChange={(event) => { setProductFilter(event.target.value); setPage(1); }}>
+            <option value="">Todos los productos</option>
+            {products.map((product) => <option key={product.id} value={product.id}>{product.nombre}</option>)}
+          </Select>
+          <ChevronDown className={iconRight} strokeWidth={1.75} aria-hidden="true" />
+        </div>
+        {hasFilters && <button className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-lg border-0 bg-transparent px-2.5 text-xs font-semibold text-sage hover:bg-sage/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage" type="button" onClick={() => { setNameFilter(""); setStatusFilter(""); setProductFilter(""); setPage(1); }}><X className="size-3.5" aria-hidden="true" /> Limpiar</button>}
+        <span className="shrink-0 px-1 text-xs font-medium tabular-nums text-muted" role="status">{filteredSuppliers.length} {filteredSuppliers.length === 1 ? "proveedor" : "proveedores"}</span>
       </div>
-      {!suppliers.length ? <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center"><strong className="text-sm font-semibold text-ink">Aún no hay proveedores.</strong><p className="mb-0 mt-2 text-sm text-muted">Registra aquí los proveedores que abastecen tus muebles y materiales.</p></div> : !filteredSuppliers.length ? <div className="rounded-xl border border-dashed border-stone-300 bg-white p-8 text-center"><strong className="text-sm font-semibold text-ink">No se encontraron proveedores.</strong><p className="mb-0 mt-2 text-sm text-muted">Prueba con otro nombre o razón social.</p></div> : <div className="overflow-x-auto">
-      <table className="w-full min-w-[780px] border-collapse text-left">
-        <thead><tr className="border-b border-line bg-[#f8f9f7] text-[10px] uppercase tracking-[.12em] text-muted"><th className="px-4 py-3">Proveedor</th><th className="px-4 py-3">Contacto</th><th className="px-4 py-3">Teléfono</th><th className="px-4 py-3">Correo / dirección</th><th className="px-4 py-3">Productos suministrados</th><th className="px-4 py-3">Pago</th></tr></thead>
-        <tbody>{filteredSuppliers.map((supplier) => (
-          <tr className="cursor-pointer border-b border-line/70 align-top text-sm text-ink last:border-0 transition-colors hover:bg-sage/[.045] focus:bg-sage/[.045] focus:outline-none" key={supplier.id} onClick={() => { setIsEditingSupplier(false); setSelectedSupplier(supplier); }} onKeyDown={(event) => { if (event.target instanceof HTMLElement && event.target.closest("button, [data-stop-row-events]")) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setIsEditingSupplier(false); setSelectedSupplier(supplier); } }} tabIndex={0} aria-label={`Ver detalle de ${supplier.nombreRazonSocial}`}>
-            <td className="px-4 py-3" data-label="Proveedor"><strong className="font-semibold text-ink">{supplier.nombreRazonSocial}</strong>{supplier.personaContacto && <small className="mt-1 block text-xs text-muted">{supplier.personaContacto}</small>}</td>
-            <td className="px-4 py-3" data-label="Contacto">{supplier.personaContacto ?? "—"}</td>
-            <td className="whitespace-nowrap px-4 py-3" data-label="Teléfono">{supplier.telefono}</td>
-            <td className="max-w-52 break-words px-4 py-3" data-label="Correo / dirección">{supplier.correo ?? "—"}<small className="mt-1 block text-xs text-muted">{supplier.direccion ?? ""}</small></td>
-            <td className="max-w-72 whitespace-normal px-4 py-3 text-xs" data-label="Productos">{supplier.productos.length ? supplier.productos.map((item) => `${item.nombre} (${item.codigo})`).join(", ") : <span className="text-muted">Sin productos asociados</span>}</td>
-            <td className="px-4 py-3" data-label="Pago"><SupplierExpenseDialog supplier={supplier} today={today} active={supplier.activo} /></td>
-          </tr>
-        ))}</tbody>
-      </table>
-      </div>}
+
+      {!filteredSuppliers.length ? (
+        <div className="rounded-card border border-dashed border-line bg-white px-5 py-8 text-center text-sm font-semibold text-ink">{suppliers.length ? "No se encontraron proveedores" : "Aún no hay proveedores"}</div>
+      ) : (
+        <div className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[780px] border-collapse text-left">
+              <thead><tr className="border-b border-line bg-[#f8f9fa]"><th className={th}>Proveedor</th><th className={th}>Teléfono</th><th className={th}>Correo / dirección</th><th className={th}>Productos</th><th className={th}>Pago</th></tr></thead>
+              <tbody>{visible.map((supplier) => (
+                <tr className="cursor-pointer border-b border-line/70 text-[13px] text-ink/80 last:border-0 hover:bg-[#f8f9fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage" key={supplier.id} onClick={() => { setIsEditingSupplier(false); setSelectedSupplier(supplier); }} onKeyDown={(event) => { if (event.target instanceof HTMLElement && event.target.closest("button, [data-stop-row-events]")) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setIsEditingSupplier(false); setSelectedSupplier(supplier); } }} tabIndex={0} aria-label={`Ver detalle de ${supplier.nombreRazonSocial}`}>
+                  <td className="px-4 py-2.5 align-middle">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e6eef2] text-xs font-semibold text-sage" aria-hidden="true">{supplier.nombreRazonSocial.trim().charAt(0).toUpperCase()}</span>
+                      <div className="min-w-0">
+                        <p className="m-0 font-semibold text-ink">{supplier.nombreRazonSocial}</p>
+                        {supplier.personaContacto && <p className="m-0 text-xs text-muted">{supplier.personaContacto}</p>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2.5 align-middle text-xs tabular-nums">{supplier.telefono}</td>
+                  <td className="max-w-56 break-words px-4 py-2.5 align-middle text-xs">{supplier.correo ?? "—"}{supplier.direccion && <span className="block text-muted">{supplier.direccion}</span>}</td>
+                  <td className="px-4 py-2.5 align-middle">
+                    {supplier.productos.length ? (
+                      <div className="flex flex-wrap gap-1" title={supplier.productos.map((item) => `${item.nombre} (${item.codigo})`).join(", ")}>
+                        {supplier.productos.slice(0, 2).map((item) => <span className="rounded-md bg-[#e8eed6] px-2 py-1 text-xs text-[#4f5c24]" key={item.id}>{item.nombre}</span>)}
+                        {supplier.productos.length > 2 && <span className="rounded-md bg-[#f3f4f6] px-2 py-1 text-xs text-muted">+{supplier.productos.length - 2}</span>}
+                      </div>
+                    ) : <span className="text-xs text-muted">—</span>}
+                  </td>
+                  <td className="px-4 py-2.5 align-middle"><SupplierExpenseDialog supplier={supplier} today={today} active={supplier.activo} /></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <TablePagination page={current} total={filteredSuppliers.length} pageSize={10} onChange={setPage} />
+        </div>
+      )}
       <ActionDialog
         open={Boolean(selectedSupplier)}
         onOpenChange={(open) => { if (!open) { setSelectedSupplier(null); setIsEditingSupplier(false); } }}
@@ -101,22 +164,27 @@ export function SuppliersTable({ suppliers, products, today, payments }: { suppl
 }
 
 function SupplierDetails({ supplier, payments }: { supplier: SupplierRow; payments: SupplierPayment[] }) {
-  const facts = [
-    ["Persona de contacto", supplier.personaContacto || "No registrada"],
-    ["Teléfono", supplier.telefono],
-    ["Correo electrónico", supplier.correo || "No registrado"],
-    ["Dirección", supplier.direccion || "No registrada"],
-  ];
+  const heading = "m-0 text-[11px] font-semibold uppercase tracking-[.08em] text-muted";
+  const facts = [["Contacto", supplier.personaContacto], ["Teléfono", supplier.telefono], ["Correo", supplier.correo], ["Dirección", supplier.direccion]];
 
-  return <div className="grid gap-5">
-    <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">{facts.map(([label, value]) => <div className="min-w-0 rounded-xl border border-stone-200 bg-white p-4" key={label}><dt className="text-xs font-medium text-muted">{label}</dt><dd className="mb-0 mt-1 break-words text-sm font-semibold text-ink">{value}</dd></div>)}</dl>
-    <section className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5" aria-labelledby="supplier-products-heading">
-      <div className="mb-3 flex items-center justify-between gap-3"><h3 className="m-0 text-sm font-semibold text-ink" id="supplier-products-heading">Productos que suministra</h3><span className="rounded-full bg-sage/10 px-2.5 py-1 text-xs font-semibold text-sage">{supplier.productos.length}</span></div>
-      {supplier.productos.length ? <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">{supplier.productos.map((product) => <li className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-stone-100 bg-stone-50/70 px-3 py-2.5" key={product.id}><span className="truncate text-sm font-medium text-ink">{product.nombre}</span><code className="shrink-0 rounded bg-white px-2 py-1 text-[11px] text-stone-600">{product.codigo}</code></li>)}</ul> : <p className="m-0 rounded-lg bg-stone-50 p-4 text-sm text-muted">No tiene productos asociados.</p>}
-    </section>
-    <section className="overflow-hidden rounded-xl border border-stone-200 bg-white" aria-labelledby="supplier-payment-history-heading">
-      <header className="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-3 sm:px-5"><h3 className="m-0 text-sm font-semibold text-ink" id="supplier-payment-history-heading">Historial de pagos</h3><span className="rounded-full bg-sage/10 px-2.5 py-1 text-xs font-semibold text-sage">{payments.length}</span></header>
-      {payments.length ? <div className="overflow-x-auto"><table className="w-full min-w-[560px] border-collapse text-left text-sm"><thead><tr className="border-b border-stone-200 bg-stone-50 text-[10px] uppercase tracking-wider text-muted"><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Concepto</th><th className="px-4 py-3">Importe</th><th className="px-4 py-3">Registrado por</th></tr></thead><tbody>{payments.map((payment) => <tr className="border-b border-stone-100 last:border-0" key={payment.id}><td className="whitespace-nowrap px-4 py-3 text-xs">{new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(`${payment.fecha}T12:00:00Z`))}</td><td className="max-w-64 break-words px-4 py-3">{payment.concepto}</td><td className="whitespace-nowrap px-4 py-3 font-semibold text-red-700">S/ {payment.importe}</td><td className="px-4 py-3 text-xs">{payment.usuario}</td></tr>)}</tbody></table></div> : <p className="m-0 p-5 text-sm text-muted">Todavía no hay pagos registrados para este proveedor.</p>}
-    </section>
-  </div>;
+  return (
+    <div className="grid gap-2">
+      <dl className="m-0 grid grid-cols-2 gap-3 rounded-lg bg-[#f8f9fa] p-3">
+        {facts.map(([label, value]) => <div className="min-w-0" key={label}><dt className={heading}>{label}</dt><dd className="m-0 break-words text-[13px] font-semibold text-ink">{value || "—"}</dd></div>)}
+      </dl>
+      {supplier.productos.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {supplier.productos.map((item) => <span className="rounded-md bg-[#e8eed6] px-2 py-1 text-xs text-[#4f5c24]" key={item.id}>{item.nombre} · {item.codigo}</span>)}
+        </div>
+      )}
+      {payments.length ? (
+        <div className="max-h-64 overflow-auto rounded-lg border border-line">
+          <table className="w-full min-w-[520px] border-collapse text-left text-xs">
+            <thead className="sticky top-0"><tr className="bg-[#f8f9fa]"><th className="px-3 py-2">Fecha</th><th className="px-3 py-2">Concepto</th><th className="px-3 py-2">Importe</th><th className="px-3 py-2">Registró</th></tr></thead>
+            <tbody>{payments.map((payment) => <tr className="border-t border-line" key={payment.id}><td className="whitespace-nowrap px-3 py-2">{new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(`${payment.fecha}T12:00:00Z`))}</td><td className="px-3 py-2">{payment.concepto}</td><td className="whitespace-nowrap px-3 py-2 font-semibold text-mahogany">S/ {payment.importe}</td><td className="px-3 py-2">{payment.usuario}</td></tr>)}</tbody>
+          </table>
+        </div>
+      ) : <p className="m-0 text-xs text-muted">Sin pagos registrados.</p>}
+    </div>
+  );
 }

@@ -11,10 +11,10 @@ export function SupplierCreateDialog({ products }: { products: ProductOption[] }
   return (
     <ActionDialog
       trigger={<><span aria-hidden="true">+</span> {hasRegisteredSupplier ? "Reabrir formulario" : "Agregar proveedor"}</>}
-      triggerClass="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-walnut focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"
-      eyebrow="Gestión de proveedores"
+      triggerClass="inline-flex min-h-10 items-center justify-center gap-2 rounded-[9px] bg-sage px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"
+      eyebrow=""
       title="Agregar proveedor"
-      description="Registra sus datos de contacto y selecciona los productos que suministra."
+      description="" 
       size="wide"
     >
       {({ close, success }) => <SupplierForm products={products} onSuccess={(message) => { setHasRegisteredSupplier(true); success(message); }} onCancel={close} />}

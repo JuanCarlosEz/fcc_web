@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { updateUserStatusAction } from "@/app/usuarios/actions";
 import { ActionDialog } from "@/components/action-dialog";
 import { useToast } from "@/components/toast-provider";
-import { Search, CircleCheck, CircleX, Activity } from "lucide-react";
+import { Activity, ChevronDown, CircleCheck, CircleDot, CircleX, Search, ShieldCheck, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { TablePagination } from "@/components/table-pagination";
 
 type UserActivity = {
   salesCount: number;
@@ -34,6 +37,7 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
   const [statusFilter, setStatusFilter] = useState("TODOS");
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
+  const [page, setPage] = useState(1);
   const pushToast = useToast();
   const [isPending, startTransition] = useTransition();
 
@@ -59,159 +63,111 @@ export function UsersTable({ users, currentUserId }: { users: UserRow[]; current
     });
   }
 
-  if (users.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-stone-300 bg-ivory p-8 text-center">
-        <strong className="text-sm font-semibold text-ink">Aún no hay usuarios registrados.</strong>
-        <p className="mb-0 mt-2 text-sm text-muted">Usa “Agregar nuevo vendedor” para crear el primer acceso.</p>
-      </div>
-    );
-  }
+  const current = Math.min(page, Math.max(1, Math.ceil(filteredUsers.length / 10)));
+  const visible = filteredUsers.slice((current - 1) * 10, current * 10);
+  const hasFilters = Boolean(nameFilter || roleFilter !== "TODOS" || statusFilter !== "TODOS");
+  const th = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[.08em] text-muted";
+  const iconLeft = "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
+  const iconRight = "pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8b9298]";
+  const pad = { paddingLeft: "2.25rem", paddingRight: "2.25rem" };
+
 
   return (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-1 items-end gap-3 rounded-xl border border-line bg-white p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-[minmax(220px,1fr)_minmax(150px,auto)_minmax(150px,auto)_auto]" aria-label="Filtros de usuarios">
-        <div className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink">
-          <label htmlFor="filter-name">Buscar por nombre</label>
-          <span className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" /><input
-            className="h-10 w-full min-w-0 rounded-lg border border-line bg-[#fbfcfb] pl-9 pr-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15"
-            id="filter-name"
-            type="search"
-            placeholder="Escribe un nombre…"
-            value={nameFilter}
-            onChange={(event) => setNameFilter(event.target.value)}
-          /></span>
+    <div className="grid min-w-0 gap-2">
+
+
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center" role="search" aria-label="Filtros de usuarios">
+        <div className="relative min-w-0 flex-1">
+          <Search className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Input aria-label="Buscar por nombre" style={{ paddingLeft: "2.25rem" }} type="search" placeholder="Buscar por nombre…" value={nameFilter} onChange={(event) => { setNameFilter(event.target.value); setPage(1); }} />
         </div>
-        <div className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink">
-          <label htmlFor="filter-role">Rol</label>
-          <select className="h-10 min-w-0 rounded-lg border border-line bg-[#fbfcfb] px-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15" id="filter-role" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
-            <option value="TODOS">Todos</option>
+        <div className="relative lg:w-52">
+          <ShieldCheck className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Select aria-label="Rol" style={pad} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setPage(1); }}>
+            <option value="TODOS">Todos los roles</option>
             <option value="ADMINISTRADOR">Administrador</option>
             <option value="VENDEDOR">Vendedor</option>
-          </select>
+          </Select>
+          <ChevronDown className={iconRight} strokeWidth={1.75} aria-hidden="true" />
         </div>
-        <div className="grid min-w-0 gap-1.5 text-xs font-semibold text-ink">
-          <label htmlFor="filter-status">Estado</label>
-          <select className="h-10 min-w-0 rounded-lg border border-line bg-[#fbfcfb] px-3 text-sm font-normal text-ink outline-none transition focus:border-sage focus:bg-white focus:ring-2 focus:ring-sage/15" id="filter-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option value="TODOS">Todos</option>
+        <div className="relative lg:w-52">
+          <CircleDot className={iconLeft} strokeWidth={1.75} aria-hidden="true" />
+          <Select aria-label="Estado" style={pad} value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}>
+            <option value="TODOS">Todos los estados</option>
             <option value="ACTIVO">Activo</option>
             <option value="INACTIVO">Inactivo</option>
-          </select>
+          </Select>
+          <ChevronDown className={iconRight} strokeWidth={1.75} aria-hidden="true" />
         </div>
-        <p className="m-0 pb-2 text-xs text-muted" aria-live="polite">
-          {filteredUsers.length} de {users.length} usuarios
-        </p>
+        {hasFilters && <button className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-lg border-0 bg-transparent px-2.5 text-xs font-semibold text-sage hover:bg-sage/10" type="button" onClick={() => { setNameFilter(""); setRoleFilter("TODOS"); setStatusFilter("TODOS"); setPage(1); }}><X className="size-3.5" aria-hidden="true" /> Limpiar</button>}
       </div>
 
-      {filteredUsers.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-stone-300 bg-ivory p-8 text-center">
-          <strong className="text-sm font-semibold text-ink">No hay usuarios que coincidan con esos filtros.</strong>
-          <p className="mb-0 mt-2 text-sm text-muted">Prueba con otro nombre, rol o estado.</p>
-        </div>
+      {!filteredUsers.length ? (
+        <div className="rounded-card border border-dashed border-line bg-white px-5 py-8 text-center text-sm font-semibold text-ink">{users.length ? "No hay usuarios que coincidan" : "Aún no hay usuarios"}</div>
       ) : (
-        <div className="overflow-x-auto rounded-[14px] border border-line bg-ivory shadow-[0_1px_2px_rgba(43,31,22,.04),0_6px_20px_rgba(43,31,22,.05)]">
-          <table className="w-full min-w-[720px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-line bg-[#f8f9f7] text-[10px] uppercase tracking-[.12em] text-muted">
-                <th className="px-4 py-3" scope="col">Nombre completo</th>
-                <th className="px-4 py-3" scope="col">Correo / usuario</th>
-                <th className="px-4 py-3" scope="col">Rol</th>
-                <th className="px-4 py-3" scope="col">Estado</th>
-                <th className="px-4 py-3" scope="col">Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.map((user) => {
+        <div className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left">
+              <thead><tr className="border-b border-line bg-[#f8f9fa]"><th className={th}>Usuario</th><th className={th}>Correo</th><th className={th}>Rol</th><th className={th}>Estado</th><th className={th}>Acción</th></tr></thead>
+              <tbody>{visible.map((user) => {
                 const isSelf = user.id === currentUserId;
                 const isChanging = isPending && pendingUserId === user.id;
                 return (
-                  <tr
-                    className="cursor-pointer border-b border-line/70 text-sm text-ink last:border-0 transition-colors hover:bg-sage/[.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage"
-                    key={user.id}
-                    tabIndex={0}
-                    aria-haspopup="dialog"
-                    aria-label={`Ver actividad de ${user.nombre} ${user.apellidos}`}
-                    onClick={() => setSelectedUser(user)}
-                    onKeyDown={(event) => {
-                      if ((event.key === "Enter" || event.key === " ") && !(event.target instanceof HTMLElement && event.target.closest("button"))) {
-                        event.preventDefault();
-                        setSelectedUser(user);
-                      }
-                    }}
-                  >
-                    <td className="px-4 py-3 font-semibold text-ink" data-label="Nombre completo">{`${user.nombre} ${user.apellidos}`.trim()}</td>
-                    <td className="px-4 py-3 text-muted" data-label="Correo / usuario">{user.correo}</td>
-                    <td className="px-4 py-3" data-label="Rol">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${user.rol === "ADMINISTRADOR" ? "bg-oak/30 text-walnut" : "bg-sage/10 text-sage"}`}>
-                        {user.rol === "ADMINISTRADOR" ? "Administrador" : "Vendedor"}
-                      </span>
+                  <tr className="cursor-pointer border-b border-line/70 text-[13px] text-ink/80 last:border-0 hover:bg-[#f8f9fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sage" key={user.id} tabIndex={0} aria-haspopup="dialog" aria-label={`Ver actividad de ${user.nombre} ${user.apellidos}`} onClick={() => setSelectedUser(user)} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !(event.target instanceof HTMLElement && event.target.closest("button"))) { event.preventDefault(); setSelectedUser(user); } }}>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-3">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e6eef2] text-xs font-semibold text-sage" aria-hidden="true">{user.nombre.trim().charAt(0).toUpperCase()}</span>
+                        <span className="font-semibold text-ink">{`${user.nombre} ${user.apellidos}`.trim()}</span>
+                      </div>
                     </td>
-                    <td className="px-4 py-3" data-label="Estado">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${user.activo ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
-                        {user.activo ? <CircleCheck className="size-3.5" aria-hidden="true" /> : <CircleX className="size-3.5" aria-hidden="true" />}
-                        {user.activo ? "Activo" : "Inactivo"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3" data-label="Acción">
-                      <button
-                        className={`min-h-9 rounded-lg border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${user.activo ? "border-red-200 bg-white text-red-700 hover:bg-red-50" : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"}`}
-                        type="button"
-                        onClick={(event) => { event.stopPropagation(); changeStatus(user); }}
-                        disabled={isPending || isSelf}
-                        title={isSelf ? "No puedes desactivar tu propia cuenta" : undefined}
-                      >
+                    <td className="px-4 py-2.5 text-xs text-muted">{user.correo}</td>
+                    <td className="px-4 py-2.5"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${user.rol === "ADMINISTRADOR" ? "bg-[#f6ead3] text-[#85591c]" : "bg-[#e6eef2] text-sage"}`}>{user.rol === "ADMINISTRADOR" ? "Administrador" : "Vendedor"}</span></td>
+                    <td className="px-4 py-2.5"><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${user.activo ? "bg-[#e8eed6] text-[#4f5c24]" : "bg-[#f8e8e2] text-mahogany"}`}>{user.activo ? "Activo" : "Inactivo"}</span></td>
+                    <td className="px-4 py-2.5">
+                      <button className={`inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#d5dae0] bg-white px-3 text-xs font-semibold disabled:opacity-40 ${user.activo ? "text-mahogany hover:bg-mahogany/5" : "text-[#4f5c24] hover:bg-[#e8eed6]"}`} type="button" onClick={(event) => { event.stopPropagation(); changeStatus(user); }} disabled={isPending || isSelf} title={isSelf ? "No puedes desactivar tu propia cuenta" : undefined}>
+                        {user.activo ? <CircleX className="size-3.5" aria-hidden="true" /> : <CircleCheck className="size-3.5" aria-hidden="true" />}
                         {isChanging ? "Guardando…" : user.activo ? "Desactivar" : "Activar"}
                       </button>
                     </td>
                   </tr>
                 );
-              })}
-            </tbody>
-          </table>
+              })}</tbody>
+            </table>
+          </div>
+          <TablePagination page={current} total={filteredUsers.length} pageSize={10} onChange={setPage} />
         </div>
       )}
 
-      <ActionDialog
-        eyebrow={selectedUser?.rol === "ADMINISTRADOR" ? "Administrador" : "Vendedor"}
-        title={selectedUser ? `Actividad de ${selectedUser.nombre} ${selectedUser.apellidos}`.trim() : "Actividad del usuario"}
-        description="Totales acumulados y las últimas operaciones comerciales registradas."
-        open={selectedUser !== null}
-        onOpenChange={(open) => { if (!open) setSelectedUser(null); }}
-      >
+      <ActionDialog eyebrow="" title={selectedUser ? `${selectedUser.nombre} ${selectedUser.apellidos}`.trim() : "Actividad"} description="" open={selectedUser !== null} onOpenChange={(open) => { if (!open) setSelectedUser(null); }}>
         {() => selectedUser ? (
-          <div className="grid gap-5">
-            <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Totales de actividad comercial">
+          <div className="grid gap-2">
+            <section className="grid grid-cols-3 divide-x divide-line rounded-lg bg-[#f8f9fa] p-3" aria-label="Totales">
               {[
                 { label: "Ventas", count: selectedUser.activity.salesCount, amount: selectedUser.activity.salesAmount },
                 { label: "Cotizaciones", count: selectedUser.activity.quotesCount, amount: selectedUser.activity.quotesAmount },
                 { label: "Pedidos", count: selectedUser.activity.ordersCount, amount: selectedUser.activity.ordersAmount },
               ].map((total) => (
-                <article className="grid gap-1 rounded-xl border border-line bg-white p-3" key={total.label}>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted">{total.label}</span>
-                  <strong className="text-xl font-semibold text-sage">{total.count}</strong>
-                  <span className="text-xs text-muted">Importe: {total.amount}</span>
-                </article>
+                <div className="min-w-0 px-3 first:pl-0" key={total.label}>
+                  <p className="m-0 text-[11px] font-semibold uppercase tracking-[.08em] text-muted">{total.label}</p>
+                  <strong className="text-base font-semibold text-sage">{total.count}</strong>
+                  <p className="m-0 text-xs text-muted">{total.amount}</p>
+                </div>
               ))}
             </section>
-            <section aria-labelledby={`user-activity-${selectedUser.id}`}>
-              <h3 className="mb-3 mt-0 flex items-center gap-2 text-sm font-semibold text-ink" id={`user-activity-${selectedUser.id}`}><Activity className="size-4 text-sage" aria-hidden="true" />Últimas acciones</h3>
-              {selectedUser.activity.recent.length ? (
-                <ol className="m-0 grid list-none gap-2 p-0">
-                  {selectedUser.activity.recent.map((action) => (
-                    <li className="grid gap-2 rounded-xl border border-line bg-white p-3 transition-colors hover:bg-[#fbfcfb] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={action.id}>
-                      <div className="min-w-0">
-                        <p className="m-0 text-sm font-semibold text-ink">{action.tipo} · {action.codigo}</p>
-                        <p className="mb-0 mt-1 truncate text-xs text-muted">Cliente: {action.cliente}</p>
-                        <p className="mb-0 mt-1 text-xs text-muted">{action.fecha}</p>
-                      </div>
-                      {action.importe && <strong className="text-sm font-semibold text-sage">{action.importe}</strong>}
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="m-0 rounded-xl border border-dashed border-stone-300 bg-ivory p-5 text-center text-sm text-muted">Este usuario todavía no tiene acciones comerciales registradas.</p>
-              )}
-            </section>
+            <h3 className="m-0 flex items-center gap-2 text-[13px] font-semibold text-ink"><Activity className="size-4 text-sage" aria-hidden="true" />Últimas acciones</h3>
+            {selectedUser.activity.recent.length ? (
+              <ol className="m-0 grid max-h-72 list-none divide-y divide-line overflow-y-auto rounded-lg border border-line p-0">
+                {selectedUser.activity.recent.map((action) => (
+                  <li className="flex items-center justify-between gap-3 px-3 py-2" key={action.id}>
+                    <div className="min-w-0">
+                      <p className="m-0 text-[13px] font-semibold text-ink">{action.tipo} · {action.codigo}</p>
+                      <p className="m-0 truncate text-xs text-muted">{action.cliente} · {action.fecha}</p>
+                    </div>
+                    {action.importe && <strong className="whitespace-nowrap text-[13px] font-semibold text-sage">{action.importe}</strong>}
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="m-0 text-xs text-muted">Sin acciones registradas.</p>}
           </div>
         ) : null}
       </ActionDialog>

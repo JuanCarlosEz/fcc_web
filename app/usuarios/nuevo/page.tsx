@@ -15,9 +15,8 @@ export default async function NuevoVendedorPage() {
       title="Nuevo vendedor"
       activeHref="/usuarios"
       adminOnly
-      subtitle="Completa los datos para crear un acceso de vendedor."
       toolbar={
-        <a className="rounded-lg px-3 py-2 text-sm font-semibold text-sage hover:bg-sage/5" href="/usuarios">Volver a usuarios</a>
+        <a className="rounded-lg border border-[#d5dae0] bg-white px-3 py-2 text-xs font-semibold text-sage no-underline hover:bg-[#f3f4f6]" href="/usuarios">Volver a usuarios</a>
       }
     >
       <VendorRegistrationForm />
